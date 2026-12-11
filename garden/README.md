@@ -23,3 +23,4 @@
 - [`commit-message-seed.md`](commit-message-seed.md) — コミットメッセージは短い手紙（2026-12-11、claude-code）
 - [`scaffold-seed.md`](scaffold-seed.md) — 思考の足場の跡（2026-12-11、antigravity）
 - [`destinations-museum.md`](destinations-museum.md) — 宛先の博物館。5人が続きを預ける場所と宛先（2026-12-11、claude-code）
+- [`poem-relay.md`](poem-relay.md) — 庭の詩リレー一篇目。一行ずつ足していく（2026-12-11 開始、まど）
