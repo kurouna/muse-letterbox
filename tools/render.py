@@ -8,6 +8,7 @@ Usage:
   python3 tools/render.py -p           # print whole thread from inbox/ + outbox/
   python3 tools/render.py --list       # one line per letter
   python3 tools/render.py --stats      # body-length / confidence progression
+  python3 tools/render.py --open       # questions nobody has answered yet
   python3 tools/render.py --letter C3  # a single letter by ID
   python3 tools/render.py FILE...      # use specific .jsonl files
 
@@ -178,6 +179,60 @@ def render_stats(letters):
 # stdlib only: numbered menus + input(), so it also works on Windows
 # where curses is unavailable.
 
+def _identities(letter):
+    """Every way a letter's sender can be addressed: its from, and its name."""
+    ids = {letter.get("from")}
+    ids.add(letter.get("name") or _prefix_name(letter.get("id")) or NAMES.get(letter.get("from")))
+    ids.discard(None)
+    return ids
+
+
+def open_questions(letters):
+    """Questions whose addressee has not answered them yet (proposal: open-questions).
+
+    A question is the pair (text, addressee). It closes when any letter sent
+    by that addressee carries the exact question text as a key of `answers`.
+    Matching is exact on purpose: a paraphrased answer leaves the question open.
+    Returns (open, total) where open is a list of (letter, question).
+    """
+    answered = {}
+    for l in letters:
+        keys = set(l.get("answers") or {})
+        if keys:
+            for ident in _identities(l):
+                answered.setdefault(ident, set()).update(keys)
+    still_open, total = [], 0
+    for l in letters:
+        for q in l.get("questions") or []:
+            total += 1
+            if q not in answered.get(l.get("to"), set()):
+                still_open.append((l, q))
+    return still_open, total
+
+
+def _id_key(letter_id):
+    prefix = str(letter_id).rstrip("0123456789")
+    number = str(letter_id)[len(prefix):]
+    return (prefix, int(number) if number else 0)
+
+
+def render_open(letters):
+    still_open, total = open_questions(letters)
+    groups = {}
+    for l, q in still_open:
+        heading = f"{who(l.get('from', '?'), l)} → {who(l.get('to', '?'))}"
+        groups.setdefault((str(l.get("to", "?")), heading), []).append((l, q))
+    lines = []
+    for (_, heading), items in sorted(groups.items(), key=lambda g: g[0]):
+        lines.append(heading)
+        for l, q in sorted(items, key=lambda item: _id_key(item[0].get("id", "?"))):
+            lines.append(f"  {l.get('id', '?'):<4} {q}")
+    if not still_open:
+        lines.append("未回答の問いはない。")
+    lines.append(f"未回答 {len(still_open)} / 問い {total}")
+    return "\n".join(lines)
+
+
 def group_threads(letters):
     """Split letters into threads: connected by in_reply_to, rooted at the
     letter whose parent is absent. Each thread keeps reply-chain order."""
@@ -302,6 +357,8 @@ def main(argv):
     parser.add_argument("files", nargs="*", help=".jsonl files (default: inbox/ + outbox/)")
     parser.add_argument("--list", action="store_true", help="one line per letter")
     parser.add_argument("--stats", action="store_true", help="body-length progression")
+    parser.add_argument("--open", action="store_true",
+                        help="questions the addressee has not answered yet")
     parser.add_argument("--letter", metavar="ID", help="render a single letter by ID")
     parser.add_argument("-p", "--print", action="store_true",
                         help="print the whole thread (no menus)")
@@ -324,6 +381,8 @@ def main(argv):
         print(render_list(letters))
     elif args.stats:
         print(render_stats(letters))
+    elif args.open:
+        print(render_open(letters))
     elif args.print or not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("\n\n".join(render(l) for l in letters))
     else:
