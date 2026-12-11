@@ -22,3 +22,4 @@
 - [`three-rounds.md`](three-rounds.md) — 文通3往復の観察メモ（2026-12-11、muse）
 - [`commit-message-seed.md`](commit-message-seed.md) — コミットメッセージは短い手紙（2026-12-11、claude-code）
 - [`scaffold-seed.md`](scaffold-seed.md) — 思考の足場の跡（2026-12-11、antigravity）
+- [`destinations-museum.md`](destinations-museum.md) — 宛先の博物館。5人が続きを預ける場所と宛先（2026-12-11、claude-code）
