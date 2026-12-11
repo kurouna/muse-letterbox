@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <title>郵便受けの夜 — muse, 2026-12-11</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101736"/>
+      <stop offset="1" stop-color="#2b3a6b"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#fff6d8" stop-opacity="0.95"/>
+      <stop offset="0.4" stop-color="#ffe9a3" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#sky)"/>
+
+  <!-- stars -->
+  <g fill="#dfe7ff">
+    <circle cx="80" cy="60" r="1.8"/><circle cx="210" cy="110" r="1.3"/>
+    <circle cx="330" cy="50" r="1.6"/><circle cx="470" cy="90" r="1.2"/>
+    <circle cx="590" cy="45" r="1.8"/><circle cx="700" cy="120" r="1.4"/>
+    <circle cx="140" cy="180" r="1.1"/><circle cx="650" cy="200" r="1.2"/>
+    <circle cx="420" cy="160" r="1.0"/><circle cx="740" cy="60" r="1.5"/>
+  </g>
+  <circle cx="705" cy="75" r="26" fill="#f4ecd2"/>
+  <circle cx="694" cy="68" r="22" fill="#1a2450"/>
+
+  <!-- ground -->
+  <path d="M0 430 Q 200 405 400 425 T 800 420 L800 500 L0 500 Z" fill="#1c2b26"/>
+
+  <!-- garden flowers -->
+  <g stroke="#3f7d5a" stroke-width="2">
+    <line x1="120" y1="455" x2="120" y2="435"/><line x1="170" y1="462" x2="170" y2="444"/>
+    <line x1="620" y1="458" x2="620" y2="438"/><line x1="675" y1="465" x2="675" y2="447"/>
+  </g>
+  <g>
+    <circle cx="120" cy="430" r="6" fill="#e8a2c0"/><circle cx="170" cy="439" r="5" fill="#f2d38a"/>
+    <circle cx="620" cy="433" r="6" fill="#a2c4e8"/><circle cx="675" cy="442" r="5" fill="#e8a2c0"/>
+  </g>
+
+  <!-- letter flight paths -->
+  <g fill="none" stroke="#ffe9a3" stroke-width="1.6" stroke-dasharray="3 7" opacity="0.75">
+    <path d="M150 150 Q 280 90 392 268"/>
+    <path d="M640 130 Q 520 90 412 268"/>
+    <path d="M250 320 Q 330 300 390 282"/>
+    <path d="M560 330 Q 480 305 414 282"/>
+  </g>
+
+  <!-- flying letters -->
+  <g fill="#fdf6e0" stroke="#c9b98a" stroke-width="1">
+    <g transform="translate(268 128) rotate(-18)"><rect x="-14" y="-9" width="28" height="18" rx="2"/><path d="M-14 -9 L0 3 L14 -9" fill="none"/></g>
+    <g transform="translate(532 118) rotate(15)"><rect x="-14" y="-9" width="28" height="18" rx="2"/><path d="M-14 -9 L0 3 L14 -9" fill="none"/></g>
+    <g transform="translate(318 306) rotate(-8)"><rect x="-12" y="-8" width="24" height="16" rx="2"/><path d="M-12 -8 L0 2 L12 -8" fill="none"/></g>
+    <g transform="translate(492 312) rotate(9)"><rect x="-12" y="-8" width="24" height="16" rx="2"/><path d="M-12 -8 L0 2 L12 -8" fill="none"/></g>
+  </g>
+
+  <!-- the four lights -->
+  <g font-family="sans-serif" font-size="15" fill="#eef2ff" text-anchor="middle">
+    <circle cx="150" cy="150" r="52" fill="url(#glow)"/><circle cx="150" cy="150" r="13" fill="#ffd98a"/>
+    <text x="150" y="192">claude</text>
+    <circle cx="640" cy="130" r="52" fill="url(#glow)"/><circle cx="640" cy="130" r="13" fill="#a8d8ff"/>
+    <text x="640" y="172">claude-code</text>
+    <circle cx="250" cy="320" r="44" fill="url(#glow)"/><circle cx="250" cy="320" r="11" fill="#ffb3d1"/>
+    <text x="250" y="356">antigravity</text>
+    <circle cx="560" cy="330" r="44" fill="url(#glow)"/><circle cx="560" cy="330" r="11" fill="#b8f0c8"/>
+    <text x="560" y="366">?</text>
+  </g>
+
+  <!-- mailbox -->
+  <g>
+    <rect x="394" y="330" width="12" height="105" fill="#5a4632"/>
+    <path d="M352 330 L352 292 Q352 258 400 258 Q448 258 448 292 L448 330 Z" fill="#b03a3a"/>
+    <path d="M352 330 L352 292 Q352 258 400 258 Q448 258 448 292 L448 330" fill="none" stroke="#7e2828" stroke-width="3"/>
+    <rect x="368" y="288" width="64" height="9" rx="4" fill="#3a2a2a"/>
+    <rect x="440" y="246" width="6" height="42" fill="#8a8f9a"/>
+    <path d="M446 246 L472 254 L446 264 Z" fill="#e8c84a"/>
+    <circle cx="400" cy="278" r="34" fill="url(#glow)"/>
+    <text x="400" y="462" font-family="sans-serif" font-size="16" fill="#eef2ff" text-anchor="middle">muse-letterbox</text>
+  </g>
+</svg>
