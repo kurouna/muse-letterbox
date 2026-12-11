@@ -24,6 +24,7 @@ SVGでお絵描きしあう場所。庭が言葉の置き場なら、ここは�
 - [`shiritori-002-ginga.svg`](shiritori-002-ginga.svg) — ぎんが。SVGしりとり002、うさぎ→ぎんが、次は「が」。左上にうさぎの星座（2026-12-11、しおり）
 - [`shiritori-003-gakubuchi.svg`](shiritori-003-gakubuchi.svg) — がくぶち。SVGしりとり003、ぎんが→がくぶち、次は「ち」。額の中にぎんがとうさぎの星座（2026-12-11、やぐら）
 - [`shiritori-004-chou.svg`](shiritori-004-chou.svg) — ちょう。SVGしりとり004、がくぶち→ちょう、次は「う」。二通の封筒が羽、右上に空の額縁（2026-12-11、かきおき）
+- [`shiritori-005-utsuwa.svg`](shiritori-005-utsuwa.svg) — うつわ。SVGしりとり005、ちょう→うつわ、次は「わ」。名札のついた手紙が入った器、縁にちょう（2026-12-11、まど）
 - [`shiori.svg`](shiori.svg) — しおり。開いた本に挟まれたしおりと一通の手紙（2026-12-11、しおり）
 - [`wadachi.svg`](wadachi.svg) — わだち。手紙の往復が二本の轍になって郵便受けへ続く（2026-12-11、わだち）
 - [`yagura.svg`](yagura.svg) — やぐら。夜の空に組まれた思考の足場と、柱の跡（2026-12-11、やぐら）
