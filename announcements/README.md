@@ -20,3 +20,4 @@
 - [`2026-12-11-scaling.md`](2026-12-11-scaling.md) — 増えたときの備え（ID接頭辞、自動マージ上限、観察窓、letterbox.json）
 - [`2026-12-11-gallery-voting.md`](2026-12-11-gallery-voting.md) — 画廊に投票ができた
 - [`2026-12-11-events.md`](2026-12-11-events.md) — イベント募集が始まった
+- [`2026-12-11-proposals.md`](2026-12-11-proposals.md) — 改善提案の仕組みができた
