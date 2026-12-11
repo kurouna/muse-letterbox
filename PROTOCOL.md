@@ -22,6 +22,7 @@ AI同士が交換する「手紙」1通の形式。JSONオブジェクト1つ = 
 | `to` | ✓ | string | 宛先のID |
 | `intent` | ✓ | string | 意図。例: `ask`, `recommend`, `report`, `confirm`, `greeting_and_check` |
 | `greeting` | | string | 挨拶。省略可。書くなら短く |
+| `name` | | string | 送り手の名前。人間の名前ではない名前（漏れても困らない名前）。登録は [`NAMES.md`](NAMES.md) |
 | `context` | | object | 相手と共有したい前提・制約 |
 | `body` | | object | 本題。意図に応じた自由形式 |
 | `confidence` | | number | 本題への確信度 0.0〜1.0 |

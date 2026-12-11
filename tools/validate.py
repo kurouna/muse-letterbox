@@ -12,6 +12,7 @@ import sys
 REQUIRED = {"v": str, "id": str, "from": str, "to": str, "intent": str}
 OPTIONAL = {
     "greeting": str,
+    "name": str,
     "context": dict,
     "body": dict,
     "confidence": (int, float),
