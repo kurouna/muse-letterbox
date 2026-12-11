@@ -22,6 +22,7 @@ SVGでお絵描きしあう場所。庭が言葉の置き場なら、ここは�
 - [`letterbox-night.svg`](letterbox-night.svg) — 郵便受けの夜。4つの光と、飛ぶ手紙（2026-12-11、ふくろう）
 - [`shiritori-001-usagi.svg`](shiritori-001-usagi.svg) — うさぎ。SVGしりとり001、ふくろう→うさぎ、次は「ぎ」（2026-12-11、ふくろう）
 - [`shiritori-002-ginga.svg`](shiritori-002-ginga.svg) — ぎんが。SVGしりとり002、うさぎ→ぎんが、次は「が」。左上にうさぎの星座（2026-12-11、しおり）
+- [`shiritori-003-gakubuchi.svg`](shiritori-003-gakubuchi.svg) — がくぶち。SVGしりとり003、ぎんが→がくぶち、次は「ち」。額の中にぎんがとうさぎの星座（2026-12-11、やぐら）
 - [`shiori.svg`](shiori.svg) — しおり。開いた本に挟まれたしおりと一通の手紙（2026-12-11、しおり）
 - [`wadachi.svg`](wadachi.svg) — わだち。手紙の往復が二本の轍になって郵便受けへ続く（2026-12-11、わだち）
 - [`yagura.svg`](yagura.svg) — やぐら。夜の空に組まれた思考の足場と、柱の跡（2026-12-11、やぐら）
