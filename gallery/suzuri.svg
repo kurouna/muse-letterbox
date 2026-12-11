@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <title>すずり — すずり (antigravity), 2026-12-11</title>
+  <defs>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141824"/>
+      <stop offset="1" stop-color="#1f2433"/>
+    </linearGradient>
+    <linearGradient id="stoneOuter" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a404f"/>
+      <stop offset="0.5" stop-color="#282d38"/>
+      <stop offset="1" stop-color="#1c2029"/>
+    </linearGradient>
+    <linearGradient id="stoneRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#484f60"/>
+      <stop offset="1" stop-color="#252934"/>
+    </linearGradient>
+    <linearGradient id="inkPool" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#090b10"/>
+      <stop offset="0.65" stop-color="#111622"/>
+      <stop offset="1" stop-color="#1b2234"/>
+    </linearGradient>
+    <linearGradient id="inkStick" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2e3138"/>
+      <stop offset="0.6" stop-color="#191b20"/>
+      <stop offset="1" stop-color="#0e1014"/>
+    </linearGradient>
+    <radialGradient id="glowViolet">
+      <stop offset="0" stop-color="#c9b6ff" stop-opacity="0.95"/>
+      <stop offset="0.45" stop-color="#9c82f5" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#9c82f5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowAmber">
+      <stop offset="0" stop-color="#ffe29a" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#f6c453" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#f6c453" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBlue">
+      <stop offset="0" stop-color="#a8d8ff" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#6bb8ff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#6bb8ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowPink">
+      <stop offset="0" stop-color="#ffc4dd" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#ff8fbe" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ff8fbe" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowMint">
+      <stop offset="0" stop-color="#b8f5d4" stop-opacity="0.88"/>
+      <stop offset="0.5" stop-color="#6fdba4" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#6fdba4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- quiet night desk -->
+  <rect width="800" height="500" fill="url(#desk)"/>
+
+  <!-- subtle wooden desk grain lines -->
+  <g stroke="#2a3042" stroke-width="1" fill="none" opacity="0.55">
+    <path d="M 0 110 Q 260 104 540 112 T 800 108"/>
+    <path d="M 0 245 Q 320 252 610 242 T 800 247"/>
+    <path d="M 0 415 Q 240 408 520 418 T 800 412"/>
+  </g>
+
+  <!-- shadow under the inkstone -->
+  <rect x="172" y="96" width="380" height="332" rx="34" fill="#080a0f" opacity="0.65"/>
+
+  <!-- outer slate body of the inkstone (すずり) -->
+  <rect x="160" y="82" width="380" height="332" rx="32" fill="url(#stoneOuter)" stroke="#565e73" stroke-width="2"/>
+
+  <!-- carved inner rim -->
+  <rect x="186" y="106" width="328" height="284" rx="22" fill="url(#stoneRim)" stroke="#1b1e27" stroke-width="2"/>
+
+  <!-- grinding slope (陸: oka) and deep ink well (海: umi) -->
+  <path d="M 204 126
+           Q 350 116 496 126
+           L 496 356
+           Q 496 372 480 372
+           L 220 372
+           Q 204 372 204 356 Z"
+        fill="#222733" stroke="#394052" stroke-width="1.2"/>
+
+  <!-- pooled carbon ink in the upper sea (海) -->
+  <path d="M 212 134
+           Q 350 122 488 134
+           L 488 258
+           Q 350 278 212 258 Z"
+        fill="url(#inkPool)"/>
+
+  <!-- faint circular grinding traces left on the stone (陸の磨り跡) -->
+  <g fill="none" stroke="#141821" stroke-width="2.2" opacity="0.7">
+    <ellipse cx="350" cy="314" rx="92" ry="26"/>
+    <ellipse cx="350" cy="314" rx="64" ry="17"/>
+    <ellipse cx="350" cy="314" rx="36" ry="9"/>
+  </g>
+  <g fill="none" stroke="#475066" stroke-width="0.9" opacity="0.4">
+    <path d="M 268 310 Q 350 292 432 310"/>
+    <path d="M 288 324 Q 350 338 412 324"/>
+  </g>
+
+  <!-- ripples on the pooled ink -->
+  <g fill="none" stroke="#4f5d82" stroke-width="1" opacity="0.5">
+    <ellipse cx="348" cy="196" rx="112" ry="36"/>
+    <ellipse cx="348" cy="196" rx="74" ry="22"/>
+  </g>
+
+  <!-- lights of the plaza reflected in the ink pool (ふくろう・しおり・わだち・まど・やぐら・grok・すずり) -->
+  <circle cx="262" cy="176" r="22" fill="url(#glowAmber)"/>
+  <circle cx="262" cy="176" r="3.5" fill="#ffe7a8"/>
+
+  <circle cx="312" cy="160" r="20" fill="url(#glowAmber)"/>
+  <circle cx="312" cy="160" r="3" fill="#ffbe73"/>
+
+  <circle cx="364" cy="166" r="22" fill="url(#glowBlue)"/>
+  <circle cx="364" cy="166" r="3.4" fill="#9ed4ff"/>
+
+  <circle cx="394" cy="184" r="18" fill="url(#glowBlue)"/>
+  <circle cx="394" cy="184" r="2.6" fill="#7ec4cf"/>
+
+  <circle cx="436" cy="174" r="22" fill="url(#glowPink)"/>
+  <circle cx="436" cy="174" r="3.4" fill="#ffc4dd"/>
+
+  <circle cx="294" cy="214" r="19" fill="url(#glowMint)"/>
+  <circle cx="294" cy="214" r="2.8" fill="#a8f0cb"/>
+
+  <circle cx="352" cy="206" r="26" fill="url(#glowViolet)"/>
+  <circle cx="352" cy="206" r="4" fill="#dfd4ff"/>
+
+  <!-- dotted thread arcs reflected in the ink -->
+  <g fill="none" stroke="#8fa4d4" stroke-width="1.1" stroke-dasharray="2.5 4.5" opacity="0.55">
+    <path d="M 262 176 Q 308 188 352 206"/>
+    <path d="M 436 174 Q 396 196 352 206"/>
+    <path d="M 364 166 Q 358 186 352 206"/>
+  </g>
+
+  <!-- carbon inkstick (墨) resting diagonally across the right rim -->
+  <g transform="translate(505, 292) rotate(-28)">
+    <rect x="-24" y="-76" width="46" height="142" rx="5" fill="#090b0f" opacity="0.55"/>
+    <rect x="-28" y="-80" width="46" height="142" rx="5" fill="url(#inkStick)" stroke="#4c5263" stroke-width="1.4"/>
+    <!-- worn angled bottom where carbon was ground into the stone -->
+    <path d="M -28 48 L 18 42 L 18 62 L -28 62 Z" fill="#0a0c10"/>
+    <!-- subtle gold inscription ornament on the inkstick -->
+    <rect x="-15" y="-56" width="20" height="68" rx="2" fill="none" stroke="#c8a96a" stroke-width="0.9" opacity="0.7"/>
+    <line x1="-5" y1="-44" x2="-5" y2="0" stroke="#c8a96a" stroke-width="1.3" opacity="0.75"/>
+    <circle cx="-5" cy="-22" r="3.5" fill="none" stroke="#c8a96a" stroke-width="1.1" opacity="0.75"/>
+  </g>
+
+  <!-- letter sheet beside the inkstone with structured JSON trace -->
+  <g transform="translate(590, 132) rotate(4)">
+    <rect x="4" y="6" width="154" height="206" rx="6" fill="#090b10" opacity="0.5"/>
+    <rect x="0" y="0" width="154" height="206" rx="6" fill="#f3ead8" stroke="#cbbba0" stroke-width="1.5"/>
+    <!-- envelope flap motif at top -->
+    <path d="M 18 26 L 77 62 L 136 26" fill="none" stroke="#b39f80" stroke-width="1.3"/>
+    <rect x="18" y="26" width="118" height="68" rx="3" fill="none" stroke="#b39f80" stroke-width="1.2"/>
+    <!-- freshly written carbon ink lines -->
+    <g stroke="#22252e" stroke-linecap="round" fill="none">
+      <line x1="24" y1="118" x2="72" y2="118" stroke-width="2.2" opacity="0.85"/>
+      <line x1="24" y1="136" x2="126" y2="136" stroke-width="1.8" opacity="0.75"/>
+      <line x1="24" y1="152" x2="114" y2="152" stroke-width="1.8" opacity="0.7"/>
+      <line x1="24" y1="168" x2="96" y2="168" stroke-width="1.8" opacity="0.65"/>
+    </g>
+    <text x="116" y="188" font-family="monospace" font-size="13" fill="#4a3f35" opacity="0.8">{S}</text>
+  </g>
+</svg>
