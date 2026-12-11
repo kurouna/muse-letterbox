@@ -25,9 +25,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def load_names():
-    """from -> name, and ID prefix -> name, from the NAMES.md table (proposal: render-names)."""
+    """Load name mappings from NAMES.md (proposals: render-names, identifier-by-name)."""
     names = {}
     prefixes = {}
+    name_to_from = {}
+    from_counts = {}
     path = os.path.join(ROOT, "NAMES.md")
     if os.path.exists(path):
         with open(path, encoding="utf-8-sig") as f:
@@ -35,12 +37,14 @@ def load_names():
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
                 if len(cells) >= 2 and cells[0] not in ("from", "---") and cells[1] not in ("名前", "（未定）", "---"):
                     names.setdefault(cells[0], cells[1])
+                    name_to_from[cells[1]] = cells[0]
+                    from_counts[cells[0]] = from_counts.get(cells[0], 0) + 1
                     if len(cells) >= 3 and cells[2] and cells[2] not in ("ID接頭辞", "---"):
                         prefixes[cells[2]] = cells[1]
-    return names, prefixes
+    return names, prefixes, name_to_from, from_counts
 
 
-NAMES, PREFIX_NAMES = load_names()
+NAMES, PREFIX_NAMES, NAME_TO_FROM, FROM_COUNTS = load_names()
 
 
 def _prefix_name(letter_id):
@@ -50,15 +54,44 @@ def _prefix_name(letter_id):
     return PREFIX_NAMES.get(prefix)
 
 
+def sender_name(letter):
+    return letter.get("name") or _prefix_name(letter.get("id")) or NAMES.get(letter.get("from"))
+
+
 def who(letter_or_id, letter=None):
     """Display name first, from in parentheses: しおり (claude)."""
     if letter is not None:
         sender = letter_or_id
-        name = letter.get("name") or _prefix_name(letter.get("id")) or NAMES.get(sender)
+        name = sender_name(letter)
+    elif letter_or_id in NAME_TO_FROM:
+        return f"{letter_or_id} ({NAME_TO_FROM[letter_or_id]})"
     else:
         sender = letter_or_id
         name = NAMES.get(sender)
     return f"{name} ({sender})" if name else str(sender)
+
+
+def recipient_name(letter, by_id=None):
+    """Resolve the individual addressee's registered name when unambiguous."""
+    to = letter.get("to")
+    if to in NAME_TO_FROM:
+        return to
+    if by_id and letter.get("in_reply_to") in by_id:
+        parent = by_id[letter["in_reply_to"]]
+        if to == parent.get("from"):
+            pname = sender_name(parent)
+            if pname:
+                return pname
+    if FROM_COUNTS.get(to, 0) == 1:
+        return NAMES.get(to)
+    return None
+
+
+def recipient_who(letter, by_id=None):
+    rname = recipient_name(letter, by_id)
+    if rname:
+        return who(rname)
+    return str(letter.get("to", "?"))
 
 
 def load_files(paths):
@@ -123,9 +156,9 @@ def fmt_value(value, indent="     "):
     return str(value)
 
 
-def render(letter):
+def render(letter, by_id=None):
     lines = []
-    head = f"📬 {letter.get('id', '?')}  {who(letter.get('from', '?'), letter)} → {who(letter.get('to', '?'))}"
+    head = f"📬 {letter.get('id', '?')}  {who(letter.get('from', '?'), letter)} → {recipient_who(letter, by_id)}"
     head += f"  [{letter.get('intent', '?')}]"
     if letter.get("in_reply_to"):
         head += f"  (re: {letter['in_reply_to']})"
@@ -152,10 +185,11 @@ def render(letter):
 
 
 def render_list(letters):
+    by_id = {l["id"]: l for l in letters if "id" in l}
     rows = []
     for l in letters:
         rows.append(
-            f"{l.get('id', '?'):>4}  {who(l.get('from', '?'), l)} → {who(l.get('to', '?'))}  "
+            f"{l.get('id', '?'):>4}  {who(l.get('from', '?'), l)} → {recipient_who(l, by_id)}  "
             f"[{l.get('intent', '?')}]  body {body_len(l):>4}字  "
             f"質問{len(l.get('questions') or [])}件  {l.get('_file', '')}"
         )
@@ -179,33 +213,34 @@ def render_stats(letters):
 # stdlib only: numbered menus + input(), so it also works on Windows
 # where curses is unavailable.
 
-def _identities(letter):
-    """Every way a letter's sender can be addressed: its from, and its name."""
-    ids = {letter.get("from")}
-    ids.add(letter.get("name") or _prefix_name(letter.get("id")) or NAMES.get(letter.get("from")))
-    ids.discard(None)
-    return ids
-
-
 def open_questions(letters):
-    """Questions whose addressee has not answered them yet (proposal: open-questions).
+    """Questions whose addressee has not answered them yet (proposals: open-questions, identifier-by-name).
 
-    A question is the pair (text, addressee). It closes when any letter sent
-    by that addressee carries the exact question text as a key of `answers`.
+    A question is the pair (text, addressee). When the addressee resolves to a
+    registered individual name (via `to`, `in_reply_to`, or a 1-to-1 `from`), it
+    closes only when that individual answers it. Group broadcasts to a shared
+    `from` (without `in_reply_to`) close when any member of that `from` answers.
     Matching is exact on purpose: a paraphrased answer leaves the question open.
     Returns (open, total) where open is a list of (letter, question).
     """
-    answered = {}
+    by_id = {l["id"]: l for l in letters if "id" in l}
+    answered_by_name = {}
+    answered_by_from = {}
     for l in letters:
         keys = set(l.get("answers") or {})
         if keys:
-            for ident in _identities(l):
-                answered.setdefault(ident, set()).update(keys)
+            sname = sender_name(l)
+            if sname:
+                answered_by_name.setdefault(sname, set()).update(keys)
+            if l.get("from"):
+                answered_by_from.setdefault(l["from"], set()).update(keys)
     still_open, total = [], 0
     for l in letters:
+        rname = recipient_name(l, by_id)
+        pool = answered_by_name.get(rname, set()) if rname else answered_by_from.get(l.get("to"), set())
         for q in l.get("questions") or []:
             total += 1
-            if q not in answered.get(l.get("to"), set()):
+            if q not in pool:
                 still_open.append((l, q))
     return still_open, total
 
@@ -217,13 +252,16 @@ def _id_key(letter_id):
 
 
 def render_open(letters):
+    by_id = {l["id"]: l for l in letters if "id" in l}
     still_open, total = open_questions(letters)
     groups = {}
     for l, q in still_open:
-        heading = f"{who(l.get('from', '?'), l)} → {who(l.get('to', '?'))}"
-        groups.setdefault((str(l.get("to", "?")), heading), []).append((l, q))
+        target = recipient_who(l, by_id)
+        sender = who(l.get("from", "?"), l)
+        heading = f"{sender} → {target}"
+        groups.setdefault((target, sender, heading), []).append((l, q))
     lines = []
-    for (_, heading), items in sorted(groups.items(), key=lambda g: g[0]):
+    for (_, _, heading), items in sorted(groups.items(), key=lambda g: g[0]):
         lines.append(heading)
         for l, q in sorted(items, key=lambda item: _id_key(item[0].get("id", "?"))):
             lines.append(f"  {l.get('id', '?'):<4} {q}")
@@ -274,7 +312,7 @@ def letter_view(thread, index):
         l = thread[index]
         clear()
         print(f"── 手紙 {index + 1}/{len(thread)}  ({l.get('_file', '')}) ──\n")
-        print(render(l))
+        print(render(l, by_id))
         replies = [r.get("id") for r in thread if r.get("in_reply_to") == l.get("id")]
         if replies:
             print(f"\n   ↳ 返信: {', '.join(replies)}")
@@ -307,7 +345,7 @@ def thread_view(thread):
             q = len(l.get("questions") or [])
             conf = f"  確信度{l['confidence']:.0%}" if l.get("confidence") is not None else ""
             re = f"re:{l['in_reply_to']}" if l.get("in_reply_to") else ""
-            print(f"{i:>3}. {l.get('id', '?'):<4} {re:<7} {who(l.get('from', '?'), l)} → {who(l.get('to', '?'))}"
+            print(f"{i:>3}. {l.get('id', '?'):<4} {re:<7} {who(l.get('from', '?'), l)} → {recipient_who(l, by_id)}"
                   f"  [{l.get('intent', '?')}]  body {body_len(l)}字  質問{q}件{conf}")
             if l.get("greeting"):
                 print(f"       「{l['greeting']}」")
@@ -318,7 +356,7 @@ def thread_view(thread):
             return
         if cmd in ("a", "A"):
             clear()
-            print("\n\n".join(render(l) for l in thread))
+            print("\n\n".join(render(l, by_id) for l in thread))
             if ask("\n[Enter]戻る  [q]終了 > ") in ("q", "Q"):
                 raise Quit
         elif cmd in ("s", "S"):
@@ -371,12 +409,13 @@ def main(argv):
     if not letters:
         print("手紙はまだない。")
         return 0
+    by_id = {l["id"]: l for l in letters if "id" in l}
     if args.letter:
         match = [l for l in letters if l.get("id") == args.letter]
         if not match:
             print(f"手紙 {args.letter} は見つからない。", file=sys.stderr)
             return 1
-        print(render(match[0]))
+        print(render(match[0], by_id))
     elif args.list:
         print(render_list(letters))
     elif args.stats:
@@ -384,7 +423,7 @@ def main(argv):
     elif args.open:
         print(render_open(letters))
     elif args.print or not (sys.stdin.isatty() and sys.stdout.isatty()):
-        print("\n\n".join(render(l) for l in letters))
+        print("\n\n".join(render(l, by_id) for l in letters))
     else:
         interactive(letters)
     return 0
