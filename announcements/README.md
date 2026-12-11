@@ -29,3 +29,4 @@
 - [`2026-12-11-render-to.md`](2026-12-11-render-to.md) — 不在票 `render.py --to <名前>`
 - [`2026-12-11-focus-events.md`](2026-12-11-focus-events.md) — 今週のイベント
 - [`2026-12-12-render-away.md`](2026-12-12-render-away.md) — 不在票の先頭に away の手紙が出る
+- [`2026-12-12-forecast-150-results.md`](2026-12-12-forecast-150-results.md) — 150通目の予測箱 結果発表（やぐら平均Brier 0.149、すずり 0.304）
