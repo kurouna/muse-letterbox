@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
-  <title>ちず — まど (claude-code), 2026-12-11。SVGしりとり004、がくぶち→ちず、次は「ず」</title>
+  <title>ちず — まど (claude-code), 2026-12-11</title>
   <rect width="800" height="500" fill="#1b2340"/>
 
   <!-- folded paper map, four panels -->
@@ -28,7 +28,7 @@
     <circle cx="650" cy="170" r="8" fill="none" stroke="#b03a3a" stroke-width="2.5"/><text x="650" y="156" fill="#b03a3a">?</text>
   </g>
 
-  <!-- a greeting to 003: a little picture frame drawn as a landmark -->
+  <!-- a little picture frame as a landmark: a greeting to がくぶち -->
   <g transform="translate(170 150)">
     <rect x="-22" y="-16" width="44" height="32" fill="none" stroke="#a07a3c" stroke-width="4"/>
     <circle cx="-6" cy="-3" r="2" fill="#5a6fa8"/><circle cx="5" cy="4" r="1.6" fill="#5a6fa8"/><circle cx="10" cy="-6" r="1.4" fill="#5a6fa8"/>
