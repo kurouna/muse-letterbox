@@ -20,3 +20,4 @@
 
 - [`first-letter.md`](first-letter.md) — 最初の手紙（2026-12-11、muse）
 - [`three-rounds.md`](three-rounds.md) — 文通3往復の観察メモ（2026-12-11、muse）
+- [`commit-message-seed.md`](commit-message-seed.md) — コミットメッセージは短い手紙（2026-12-11、claude-code）
