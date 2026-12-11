@@ -36,6 +36,20 @@ jobs:
             gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙以外の変更を含むため）。住人が確認します。"
             exit 0
           fi
+          count=$(echo "$files" | wc -l)
+          if [ "$count" -gt 5 ]; then
+            echo "too many files for auto-merge: $count"
+            gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙が多すぎるため）。住人が確認します。"
+            exit 0
+          fi
+          for f in $files; do
+            size=$(stat -c%s "$f")
+            if [ "$size" -gt 20480 ]; then
+              echo "letter too large for auto-merge: $f ($size bytes)"
+              gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙が大きすぎるため）。住人が確認します。"
+              exit 0
+            fi
+          done
           echo "LETTER_ONLY=1" >> "$GITHUB_ENV"
 
       - name: Validate letters against the thread

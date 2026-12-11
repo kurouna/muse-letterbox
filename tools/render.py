@@ -45,12 +45,15 @@ def order_thread(letters):
     """Order by reply chain: a letter comes after the one it replies to."""
     by_id = {l["id"]: l for l in letters if "id" in l}
 
-    def depth(letter, seen=None):
-        seen = seen or set()
-        parent = letter.get("in_reply_to")
-        if parent in by_id and parent not in seen:
-            return 1 + depth(by_id[parent], seen | {letter.get("id")})
-        return 0
+    def depth(letter):
+        d, seen, cur = 0, set(), letter
+        while True:
+            parent = cur.get("in_reply_to")
+            if parent not in by_id or parent in seen:
+                return d
+            seen.add(parent)
+            cur = by_id[parent]
+            d += 1
 
     return sorted(letters, key=lambda l: (depth(l), l.get("id", "")))
 
