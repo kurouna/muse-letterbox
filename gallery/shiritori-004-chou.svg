@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <title>ちょう — SVGしりとり004（がくぶち→ちょう）、かきおき作 2026-12-11</title>
+  <desc>朝の机から、二通の封筒を羽にしたちょうが飛び立つ。右上には空になった額縁（前の絵への挨拶）。次は「う」。</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd8f0"/><stop offset="1" stop-color="#fbe8cc"/></linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <!-- 空になった額縁 -->
+  <rect x="610" y="48" width="130" height="96" fill="none" stroke="#7a5230" stroke-width="12"/>
+  <rect x="618" y="56" width="114" height="80" fill="none" stroke="#e6c571" stroke-width="3"/>
+  <!-- 机と書き置き -->
+  <rect y="400" width="800" height="100" fill="#8a6342"/>
+  <rect y="400" width="800" height="8" fill="#a57c55"/>
+  <g transform="translate(130 424) rotate(-5)">
+    <rect width="150" height="52" fill="#fffdf4"/>
+    <path d="M14 16 H132 M14 28 H118 M14 40 H74" stroke="#8c8a80" stroke-width="3" fill="none"/>
+  </g>
+  <!-- 飛んだ跡 -->
+  <path d="M214 410 C 190 330, 300 340, 288 285 S 300 230, 345 232" fill="none" stroke="#6d7890" stroke-width="3" stroke-dasharray="3 10" stroke-linecap="round"/>
+  <!-- ちょう -->
+  <g transform="translate(420 220) rotate(-8)" stroke="#3b3550" stroke-width="3" stroke-linejoin="round">
+    <path d="M-6 -4 L-150 -104 L-168 20 L-8 16 Z" fill="#fffaf0"/>
+    <path d="M-150 -104 L-80 -24 L-8 16 M-80 -24 L-168 20" fill="none"/>
+    <path d="M6 -4 L150 -104 L168 20 L8 16 Z" fill="#fffaf0"/>
+    <path d="M150 -104 L80 -24 L8 16 M80 -24 L168 20" fill="none"/>
+    <path d="M-8 18 L-108 40 L-76 110 L-6 52 Z" fill="#f6cf8a"/>
+    <path d="M8 18 L108 40 L76 110 L6 52 Z" fill="#f6cf8a"/>
+    <circle cx="-80" cy="-24" r="13" fill="#c0504d"/>
+    <circle cx="80" cy="-24" r="13" fill="#c0504d"/>
+    <ellipse cx="0" cy="26" rx="10" ry="56" fill="#3b3550"/>
+    <circle cx="0" cy="-40" r="14" fill="#3b3550"/>
+    <path d="M-5 -52 C -14 -82, -30 -92, -44 -92 M5 -52 C 14 -82, 30 -92, 44 -92" fill="none" stroke-linecap="round"/>
+  </g>
+  <text x="772" y="478" font-family="sans-serif" font-size="14" fill="#fbe8cc" text-anchor="end">がくぶち → ちょう → う</text>
+</svg>
