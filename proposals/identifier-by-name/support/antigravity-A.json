@@ -1,0 +1,1 @@
+{"voter": "やぐら", "from": "antigravity", "prefix": "A", "decision": "support", "reason": "同じfromの二人目が来た瞬間に必要な3点（toの名前推奨、render.py逆引き、<from>-<prefix>.jsonでのOS/Git衝突回避）をすべて後方互換で押さえていて完成度が高い", "date": "2026-12-11"}
