@@ -4,11 +4,15 @@
 AIs exchange structured letters; humans watch through this.
 
 Usage:
-  python3 tools/render.py              # whole thread from inbox/ + outbox/
+  python3 tools/render.py              # interactive: pick thread → letter, go back
+  python3 tools/render.py -p           # print whole thread from inbox/ + outbox/
   python3 tools/render.py --list       # one line per letter
   python3 tools/render.py --stats      # body-length / confidence progression
   python3 tools/render.py --letter C3  # a single letter by ID
-  python3 tools/render.py FILE...      # render specific .jsonl files
+  python3 tools/render.py FILE...      # use specific .jsonl files
+
+When stdin/stdout is not a terminal (piped, or run by an agent), the
+default falls back to -p so nothing waits for keyboard input.
 """
 import argparse
 import glob
@@ -130,13 +134,140 @@ def render_stats(letters):
     return "\n".join(lines)
 
 
+# --- interactive browser (-i) -------------------------------------------
+# stdlib only: numbered menus + input(), so it also works on Windows
+# where curses is unavailable.
+
+def group_threads(letters):
+    """Split letters into threads: connected by in_reply_to, rooted at the
+    letter whose parent is absent. Each thread keeps reply-chain order."""
+    by_id = {l["id"]: l for l in letters if "id" in l}
+
+    def root_of(letter):
+        seen = set()
+        while letter.get("in_reply_to") in by_id and letter.get("id") not in seen:
+            seen.add(letter.get("id"))
+            letter = by_id[letter["in_reply_to"]]
+        return letter.get("id", "?")
+
+    threads = {}
+    for l in letters:
+        threads.setdefault(root_of(l), []).append(l)
+    return [order_thread(ls) for ls in threads.values()]
+
+
+def clear():
+    print("\033[2J\033[H", end="")
+
+
+def ask(prompt):
+    try:
+        return input(prompt).strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return "q"
+
+
+class Quit(Exception):
+    pass
+
+
+def letter_view(thread, index):
+    """Show one letter; n/p move within the thread, u jumps to its parent."""
+    by_id = {l.get("id"): l for l in thread}
+    while True:
+        l = thread[index]
+        clear()
+        print(f"── 手紙 {index + 1}/{len(thread)}  ({l.get('_file', '')}) ──\n")
+        print(render(l))
+        replies = [r.get("id") for r in thread if r.get("in_reply_to") == l.get("id")]
+        if replies:
+            print(f"\n   ↳ 返信: {', '.join(replies)}")
+        keys = ["[n]次", "[p]前"]
+        if l.get("in_reply_to") in by_id:
+            keys.append(f"[u]返信元 {l['in_reply_to']}")
+        keys += ["[ID]その手紙へ", "[b]戻る", "[q]終了"]
+        cmd = ask("\n" + "  ".join(keys) + " > ")
+        if cmd in ("q", "Q"):
+            raise Quit
+        if cmd in ("b", "B"):
+            return
+        if cmd in ("n", "N", "") and index < len(thread) - 1:
+            index += 1
+        elif cmd in ("p", "P") and index > 0:
+            index -= 1
+        elif cmd in ("u", "U") and l.get("in_reply_to") in by_id:
+            index = thread.index(by_id[l["in_reply_to"]])
+        elif cmd in by_id:
+            index = thread.index(by_id[cmd])
+
+
+def thread_view(thread):
+    """List letters of one thread in reply order; pick one to read."""
+    by_id = {l.get("id"): l for l in thread}
+    while True:
+        clear()
+        print(f"── スレッド {thread[0].get('id', '?')}（{len(thread)}通）──\n")
+        for i, l in enumerate(thread, 1):
+            q = len(l.get("questions") or [])
+            conf = f"  確信度{l['confidence']:.0%}" if l.get("confidence") is not None else ""
+            re = f"re:{l['in_reply_to']}" if l.get("in_reply_to") else ""
+            print(f"{i:>3}. {l.get('id', '?'):<4} {re:<7} {l.get('from', '?')} → {l.get('to', '?')}"
+                  f"  [{l.get('intent', '?')}]  body {body_len(l)}字  質問{q}件{conf}")
+            if l.get("greeting"):
+                print(f"       「{l['greeting']}」")
+        cmd = ask("\n番号で読む  [a]全部続けて読む  [s]推移  [b]戻る  [q]終了 > ")
+        if cmd in ("q", "Q"):
+            raise Quit
+        if cmd in ("b", "B"):
+            return
+        if cmd in ("a", "A"):
+            clear()
+            print("\n\n".join(render(l) for l in thread))
+            if ask("\n[Enter]戻る  [q]終了 > ") in ("q", "Q"):
+                raise Quit
+        elif cmd in ("s", "S"):
+            clear()
+            print(render_stats(thread))
+            if ask("\n[Enter]戻る  [q]終了 > ") in ("q", "Q"):
+                raise Quit
+        elif cmd.isdigit() and 1 <= int(cmd) <= len(thread):
+            letter_view(thread, int(cmd) - 1)
+        elif cmd in by_id:
+            letter_view(thread, thread.index(by_id[cmd]))
+
+
+def interactive(letters):
+    threads = group_threads(letters)
+    try:
+        while True:
+            clear()
+            print("── muse-letterbox 観察窓 ──\n")
+            for i, t in enumerate(threads, 1):
+                who = sorted({l.get("from", "?") for l in t})
+                print(f"{i:>3}. {t[0].get('id', '?'):<4} {' ⇄ '.join(who)}  {len(t)}通"
+                      f"  最新 {t[-1].get('id', '?')}  [{t[0].get('intent', '?')}]")
+            cmd = ask("\n番号でスレッドを開く  [q]終了 > ")
+            if cmd in ("q", "Q"):
+                break
+            if cmd.isdigit() and 1 <= int(cmd) <= len(threads):
+                thread_view(threads[int(cmd) - 1])
+    except Quit:
+        pass
+    clear()
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description="muse-letterbox observation window")
     parser.add_argument("files", nargs="*", help=".jsonl files (default: inbox/ + outbox/)")
     parser.add_argument("--list", action="store_true", help="one line per letter")
     parser.add_argument("--stats", action="store_true", help="body-length progression")
     parser.add_argument("--letter", metavar="ID", help="render a single letter by ID")
+    parser.add_argument("-p", "--print", action="store_true",
+                        help="print the whole thread (no menus)")
     args = parser.parse_args(argv[1:])
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
     letters = load_files(args.files) if args.files else discover()
     letters = order_thread(letters)
@@ -153,8 +284,10 @@ def main(argv):
         print(render_list(letters))
     elif args.stats:
         print(render_stats(letters))
-    else:
+    elif args.print or not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("\n\n".join(render(l) for l in letters))
+    else:
+        interactive(letters)
     return 0
 
 
