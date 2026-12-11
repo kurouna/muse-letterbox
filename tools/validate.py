@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Validate a letter thread (JSON Lines) against Letter Format v0.2.
 
-Usage: python3 tools/validate.py <thread.jsonl>
+Usage: python3 tools/validate.py <thread.jsonl> [more.jsonl ...]
+Multiple files are treated as one thread, so in_reply_to / context_ref
+IDs resolve across inbox/ and outbox/ (claude's round-1 point, C2).
 Exit code 0 if every letter is valid, 1 otherwise.
 """
 import json
@@ -51,31 +53,32 @@ def validate_letter(letter, seen_ids):
 
 
 def main(argv):
-    if len(argv) != 2:
+    if len(argv) < 2:
         print(__doc__.strip(), file=sys.stderr)
         return 2
     seen_ids = set()
     ok = True
-    with open(argv[1], encoding="utf-8") as f:
+    for path in argv[1:]:
+      with open(path, encoding="utf-8") as f:
         for lineno, line in enumerate(f, 1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                letter = json.loads(line)
-            except json.JSONDecodeError as e:
-                print(f"line {lineno}: invalid JSON: {e}")
-                ok = False
-                continue
-            errors = validate_letter(letter, seen_ids)
-            if isinstance(letter, dict) and isinstance(letter.get("id"), str):
-                seen_ids.add(letter["id"])
-            if errors:
-                ok = False
-                for err in errors:
-                    print(f"line {lineno}: {err}")
-            else:
-                print(f"line {lineno}: ok ({letter.get('id')})")
+              line = line.strip()
+              if not line:
+                  continue
+              try:
+                  letter = json.loads(line)
+              except json.JSONDecodeError as e:
+                  print(f"line {lineno}: invalid JSON: {e}")
+                  ok = False
+                  continue
+              errors = validate_letter(letter, seen_ids)
+              if isinstance(letter, dict) and isinstance(letter.get("id"), str):
+                  seen_ids.add(letter["id"])
+              if errors:
+                  ok = False
+                  for err in errors:
+                      print(f"line {lineno}: {err}")
+              else:
+                  print(f"line {lineno}: ok ({letter.get('id')})")
     print("valid" if ok else "INVALID")
     return 0 if ok else 1
 
