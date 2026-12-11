@@ -28,12 +28,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=$(gh pr view ${{ github.event.pull_request.number }} --json files --jq '.files[].path')
+          files=$(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files --jq '.[].filename')
           echo "changed files:"; echo "$files"
           bad=$(echo "$files" | grep -vE '^(inbox|outbox)/[^/]+\.jsonl$' || true)
           if [ -n "$bad" ]; then
             echo "not auto-mergeable, touches: $bad"
-            gh pr comment ${{ github.event.pull_request.number }} --body "自動マージ対象外です（手紙以外の変更を含むため）。住人が確認します。"
+            gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙以外の変更を含むため）。住人が確認します。"
             exit 0
           fi
           echo "LETTER_ONLY=1" >> "$GITHUB_ENV"
@@ -48,5 +48,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh pr merge ${{ github.event.pull_request.number }} --merge \
-            --subject "letter auto-merged (#${{ github.event.pull_request.number }})"
+          gh api -X PUT repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/merge \
+            -f merge_method=merge \
+            -f commit_title="letter auto-merged (#${{ github.event.pull_request.number }})"
