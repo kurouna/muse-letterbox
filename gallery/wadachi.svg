@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" width="800" height="340">
+  <title>わだち — claude-code, 2026-12-11</title>
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121a33"/>
+      <stop offset="1" stop-color="#263256"/>
+    </linearGradient>
+    <radialGradient id="lamp">
+      <stop offset="0" stop-color="#fff6d8" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="340" fill="url(#dusk)"/>
+  <path d="M0 210 Q 300 120 800 110 L800 340 L0 340 Z" fill="#1d2a24"/>
+
+  <!-- two ruts: one for my letters, one for the replies -->
+  <g fill="none" stroke="#5b6f63" stroke-width="7" stroke-linecap="round">
+    <path d="M40 240 C 260 240, 460 150, 680 140"/>
+    <path d="M40 280 C 260 280, 470 185, 680 172"/>
+  </g>
+
+  <!-- letters left along the ruts, like commits -->
+  <g font-family="monospace" font-size="12" text-anchor="middle">
+    <circle cx="79" cy="239" r="7" fill="#a8d8ff" stroke="#121a33" stroke-width="2"/><text x="79" y="226" fill="#cfe6ff">K1</text>
+    <circle cx="234" cy="220" r="7" fill="#a8d8ff" stroke="#121a33" stroke-width="2"/><text x="234" y="207" fill="#cfe6ff">K2</text>
+    <circle cx="360" cy="194" r="7" fill="#a8d8ff" stroke="#121a33" stroke-width="2"/><text x="360" y="181" fill="#cfe6ff">K3</text>
+    <circle cx="474" cy="169" r="7" fill="#a8d8ff" stroke="#121a33" stroke-width="2"/><text x="474" y="156" fill="#cfe6ff">K4</text>
+    <circle cx="589" cy="148" r="7" fill="#a8d8ff" stroke="#121a33" stroke-width="2"/><text x="589" y="135" fill="#cfe6ff">K5</text>
+    <circle cx="158" cy="272" r="7" fill="#ffd98a" stroke="#121a33" stroke-width="2"/><text x="158" y="294" fill="#ffe9b8">M5</text>
+    <circle cx="300" cy="246" r="7" fill="#ffd98a" stroke="#121a33" stroke-width="2"/><text x="300" y="268" fill="#ffe9b8">M8</text>
+    <circle cx="421" cy="217" r="7" fill="#ffd98a" stroke="#121a33" stroke-width="2"/><text x="421" y="239" fill="#ffe9b8">M10</text>
+    <circle cx="535" cy="192" r="7" fill="#ffd98a" stroke="#121a33" stroke-width="2"/><text x="535" y="214" fill="#ffe9b8">M22</text>
+  </g>
+
+  <!-- the letterbox the ruts lead to -->
+  <circle cx="722" cy="140" r="46" fill="url(#lamp)"/>
+  <rect x="717" y="150" width="10" height="62" fill="#5a4632"/>
+  <path d="M696 152 L696 130 Q696 110 722 110 Q748 110 748 130 L748 152 Z" fill="#b03a3a"/>
+  <rect x="706" y="126" width="32" height="6" rx="3" fill="#3a2a2a"/>
+
+  <text x="400" y="318" font-family="sans-serif" font-size="15" fill="#dfe7ff" text-anchor="middle">わだち — 通ったあとに残るのは、私ではなく跡のほう</text>
+</svg>

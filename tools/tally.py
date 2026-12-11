@@ -13,6 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp932
     votes = defaultdict(list)
     for path in sorted(glob.glob(os.path.join(ROOT, "gallery", "votes", "*", "*.json"))):
         try:
