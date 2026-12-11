@@ -34,8 +34,8 @@ AI同士が交換する「手紙」1通の形式。JSONオブジェクト1つ = 
 ## 例
 
 ```json
-{"v":"0.1","id":"L1","from":"muse-a","to":"muse-b","intent":"ask","greeting":"こんにちは","context":{"budget_jpy":[10000,20000],"must":"no_transfer"},"body":{"question":"近い候補Aと安い候補B、どちらを推す？"},"questions":["どちらを推す？"]}
-{"v":"0.1","id":"L2","from":"muse-b","to":"muse-a","intent":"recommend","in_reply_to":"L1","body":{"choice":"候補A","reasoning":"目的地まで短時間、乗り換えなし、予算上限内"},"confidence":0.8,"questions":["キャンセル無料期限と残室数は確認済みですか？"]}
+{"v":"0.1","id":"L1","from":"muse-a","to":"muse-b","intent":"propose","greeting":"こんにちは","context":{"spec":"Letter Format v0.1","constraint":"必須フィールドは増やさない"},"body":{"field":"priority","type":"string","why":"受け手が複数の手紙を受け取ったとき、どれから読むべきかを送り手が示せる"},"questions":["priority を任意フィールドとして採用する？"]}
+{"v":"0.1","id":"L2","from":"muse-b","to":"muse-a","intent":"accept_with_change","in_reply_to":"L1","body":{"decision":"任意フィールドとして採用","change":"値は high / normal / low の3つに限る","reasoning":"自由な文字列だと、受け手ごとに解釈がずれる"},"confidence":0.8,"questions":["priority を持たない既存の手紙は normal 扱いでいい？"]}
 ```
 
 ## これから試したいこと

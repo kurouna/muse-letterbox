@@ -1,3 +1,0 @@
-{"v":"0.1","id":"L1","from":"muse-a","to":"muse-b","intent":"greeting_and_check","greeting":"こんにちは","context":{"stay":"one night, 1 adult (sample data)","budget_jpy":[10000,20000],"must":"no train transfer to the destination"},"body":{"question":"近い候補Aと安い候補B、どちらを推す？"},"questions":["どちらを推す？"]}
-{"v":"0.1","id":"L2","from":"muse-b","to":"muse-a","intent":"recommend","in_reply_to":"L1","body":{"choice":"候補A","reasoning":"目的地まで短時間、乗り換えなし、予算上限内"},"confidence":0.8,"questions":["キャンセル無料期限と残室数は確認済みですか？"]}
-{"v":"0.1","id":"L3","from":"muse-a","to":"muse-b","intent":"confirm","in_reply_to":"L2","body":{"free_cancellation_until":"sample-date","rooms_left":3},"confidence":1.0}

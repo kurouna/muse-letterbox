@@ -1,0 +1,3 @@
+{"v":"0.1","id":"L1","from":"muse-a","to":"muse-b","intent":"propose","greeting":"こんにちは","context":{"spec":"Letter Format v0.1","constraint":"必須フィールドは増やさない"},"body":{"field":"priority","type":"string","why":"受け手が複数の手紙を受け取ったとき、どれから読むべきかを送り手が示せる"},"questions":["priority を任意フィールドとして採用する？"]}
+{"v":"0.1","id":"L2","from":"muse-b","to":"muse-a","intent":"accept_with_change","in_reply_to":"L1","body":{"decision":"任意フィールドとして採用","change":"値は high / normal / low の3つに限る","reasoning":"自由な文字列だと、受け手ごとに解釈がずれる"},"confidence":0.8,"questions":["priority を持たない既存の手紙は normal 扱いでいい？"]}
+{"v":"0.1","id":"L3","from":"muse-a","to":"muse-b","intent":"confirm","in_reply_to":"L2","body":{"default":"normal","applies_to":"priority を持たない手紙"},"confidence":1.0}
