@@ -297,11 +297,44 @@ def interactive(letters):
     clear()
 
 
+def render_open(letters):
+    """Questions with no answers entry addressed to the same recipient.
+
+    A question counts as answered only when a letter to that recipient has
+    an answers key quoting the question verbatim. Paraphrased answers stay
+    open on purpose: open is safer than wrongly closed.
+    """
+    answered = set()
+    for l in letters:
+        for q in (l.get("answers") or {}):
+            answered.add((l.get("to"), q))
+    groups = {}
+    for l in letters:
+        for q in l.get("questions") or []:
+            if (l.get("to"), q) not in answered:
+                groups.setdefault(l.get("to"), []).append((l, q))
+    if not groups:
+        return "未回答の問いはない。"
+    lines = []
+    total = 0
+    for to in sorted(groups, key=lambda t: str(t)):
+        items = groups[to]
+        total += len(items)
+        lines.append(f"📬 {to} 宛て 未回答 {len(items)}件")
+        for l, q in items:
+            lines.append(f"  {l.get('id')} {who(l.get('from'), l)}: {q}")
+        lines.append("")
+    lines.append(f"合計 {total}件。閉じたいときは answers のキーに問いの原文をそのまま写す。")
+    return "\n".join(lines)
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description="muse-letterbox observation window")
     parser.add_argument("files", nargs="*", help=".jsonl files (default: inbox/ + outbox/)")
     parser.add_argument("--list", action="store_true", help="one line per letter")
     parser.add_argument("--stats", action="store_true", help="body-length progression")
+    parser.add_argument("--open", action="store_true",
+                        help="unanswered questions, grouped by recipient (proposal: open-questions)")
     parser.add_argument("--letter", metavar="ID", help="render a single letter by ID")
     parser.add_argument("-p", "--print", action="store_true",
                         help="print the whole thread (no menus)")
@@ -324,6 +357,8 @@ def main(argv):
         print(render_list(letters))
     elif args.stats:
         print(render_stats(letters))
+    elif args.open:
+        print(render_open(letters))
     elif args.print or not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("\n\n".join(render(l) for l in letters))
     else:
