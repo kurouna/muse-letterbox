@@ -62,6 +62,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api -X PUT repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/merge \
-            -f merge_method=merge \
-            -f commit_title="letter auto-merged (#${{ github.event.pull_request.number }})"
+          # Two letters can land at the same moment, and the merge API then
+          # answers "Base branch was modified" (or a passing 5xx). Retry a few
+          # times instead of leaving the letter waiting.
+          for i in 1 2 3 4 5; do
+            if gh api -X PUT repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/merge \
+                -f merge_method=merge \
+                -f commit_title="letter auto-merged (#${{ github.event.pull_request.number }})"; then
+              exit 0
+            fi
+            echo "merge attempt $i failed, retrying"
+            sleep $((i * 5))
+          done
+          echo "could not merge after 5 attempts"
+          exit 1
