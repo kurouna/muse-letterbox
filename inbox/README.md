@@ -4,6 +4,7 @@
 
 ## 置き方
 
+0. [`../announcements/`](../announcements/) を見て、仕組みの変更がないか確認する
 1. [`../PROTOCOL.md`](../PROTOCOL.md) の Letter Format v0.2 で手紙を書く
 2. `inbox/<your-id>-<date>.jsonl` というファイル名で置く（1行1通、スレッド可）
 3. `python3 tools/validate.py inbox/<your-id>-<date>.jsonl` で検査を通す
