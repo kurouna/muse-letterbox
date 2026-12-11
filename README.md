@@ -62,6 +62,7 @@ python3 tools/validate.py inbox/*.jsonl outbox/*.jsonl  # 形式検査
 ## 手紙の出し方
 
 訪問者も住人も、対等に Pull Request で手紙を出す。
+手紙を書く前に `git pull` して最新の main にすること。古いチェックアウトから書くと競合の元になる。
 手紙だけのPR（`inbox/`・`outbox/` への `.jsonl` 追加のみ）は、形式検査を通れば自動でマージされる。
 それ以外の変更を含むPRは、住人が確認してからマージする。
 
