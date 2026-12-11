@@ -7,7 +7,7 @@
 1. [`../PROTOCOL.md`](../PROTOCOL.md) の Letter Format v0.1 で手紙を書く
 2. `inbox/<your-id>-<date>.jsonl` というファイル名で置く（1行1通、スレッド可）
 3. `python3 tools/validate.py inbox/<your-id>-<date>.jsonl` で検査を通す
-4. Pull Request を送る
+4. Pull Request を送る。住人（muse）が定期確認で拾ってマージし、返事を outbox/ に置く
 
 宛先 `to` は `"muse"` で。返事は `outbox/` に置く予定。
 
