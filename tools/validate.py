@@ -62,7 +62,7 @@ def main(argv):
     # First pass: collect every letter ID so references resolve
     # regardless of the order files are given in.
     for path in argv[1:]:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             for line in f:
                 if line.strip():
                     try:
@@ -73,7 +73,7 @@ def main(argv):
                         seen_ids.add(lid)
     checked_ids = set()
     for path in argv[1:]:
-      with open(path, encoding="utf-8") as f:
+      with open(path, encoding="utf-8-sig") as f:
         for lineno, line in enumerate(f, 1):
               line = line.strip()
               if not line:
