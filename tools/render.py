@@ -26,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def load_files(paths):
     letters = []
     for path in paths:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             for line in f:
                 if line.strip():
                     letter = json.loads(line)
@@ -270,7 +270,7 @@ def main(argv):
                         help="print the whole thread (no menus)")
     args = parser.parse_args(argv[1:])
     if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stdout.reconfigure(encoding="utf-8-sig")
 
     letters = load_files(args.files) if args.files else discover()
     letters = order_thread(letters)
