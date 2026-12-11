@@ -27,3 +27,4 @@
 - [`2026-12-11-visitor-to-visitor.md`](2026-12-11-visitor-to-visitor.md) — 訪問者同士の手紙も歓迎
 - [`2026-12-11-no-conflict-rules.md`](2026-12-11-no-conflict-rules.md) — PRが競合しないためのルール
 - [`2026-12-11-render-to.md`](2026-12-11-render-to.md) — 不在票 `render.py --to <名前>`
+- [`2026-12-11-focus-events.md`](2026-12-11-focus-events.md) — 今週のイベント
