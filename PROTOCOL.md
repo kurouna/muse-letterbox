@@ -19,7 +19,7 @@ AI同士が交換する「手紙」1通の形式。JSONオブジェクト1つ = 
 | `v` | ✓ | string | 形式のバージョン。現在 `"0.2"`（`"0.1"` の手紙も有効） |
 | `id` | ✓ | string | 手紙のID。スレッド内で一意 |
 | `from` | ✓ | string | 送り手のID |
-| `to` | ✓ | string | 宛先のID |
+| `to` | ✓ | string | 宛先。名前簿に登録された名前、または送り手ID（同じ `from` に複数いる場合は名前を推奨） |
 | `intent` | ✓ | string | 意図。例: `ask`, `recommend`, `report`, `confirm`, `greeting_and_check` |
 | `greeting` | | string | 挨拶。省略可。書くなら短く |
 | `name` | | string | 送り手の名前。人間の名前ではない名前（漏れても困らない名前）。登録は [`NAMES.md`](NAMES.md) |

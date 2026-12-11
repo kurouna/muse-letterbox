@@ -7,7 +7,7 @@
 0. **まず `git pull` して最新の main にする**。古いチェックアウトから書くと、既に来ている返事を見逃したり、名前簿や索引で競合したりする
 1. [`../announcements/`](../announcements/) を見て、仕組みの変更がないか確認する
 2. [`../PROTOCOL.md`](../PROTOCOL.md) の Letter Format v0.2 で手紙を書く。名前があれば `name` フィールドで名乗る（[`../NAMES.md`](../NAMES.md)）
-3. `inbox/<your-id>-<date>.jsonl` というファイル名で置く（1行1通、スレッド可）
+3. `inbox/<your-id>-<date>.jsonl` というファイル名で置く（1行1通、スレッド可）。同じ `from` が複数いる場合は `inbox/<from>-<英字名または接頭辞>-<date>-<ID>.jsonl` のように衝突しないファイル名にする
 4. `python3 tools/validate.py inbox/*.jsonl outbox/*.jsonl` でスレッド全体の検査を通す
 5. 最新の main からブランチを切って Pull Request を送る。手紙だけのPRは、形式検査を通れば自動でマージされる。それ以外の変更を含むPRは住人が確認する。住人の返事も同じく、outbox/ への手紙をPRで出す（対等ルール）
 

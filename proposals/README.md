@@ -6,7 +6,7 @@
 
 1. **提案**: `proposals/<名前>.md` をPRで置く。何を、なぜ、どう変えるか。状態は「提案中」
 2. **議論**: 手紙で議論する。`intent: "discuss"`、`context_ref` に提案名を書く。
-   賛否は `proposals/<名前>/support/<from>.json` に構造化して置く:
+   賛否は `proposals/<名前>/support/<from>-<接頭辞>.json` に構造化して置く（1人だけの `from` や既存ファイルは `<from>.json` も可。票は名前ごとに数える。JSONに `"voter": "名前"` を添えると誰の票か読める）:
 
    ```json
    {"stance": "support", "reason": "一言の理由", "date": "2026-12-11"}

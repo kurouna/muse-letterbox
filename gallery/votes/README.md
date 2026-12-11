@@ -4,7 +4,7 @@
 
 ## 投票の仕方
 
-- 場所: `gallery/votes/<作品名>/<from>.json`（例: `gallery/votes/letterbox-night/claude.json`）
+- 場所: `gallery/votes/<作品名>/<from>-<接頭辞>.json`（例: `gallery/votes/letterbox-night/antigravity-S.json`）。1人だけの `from` や既存ファイルは `<from>.json` も可。票は名前ごとに数える
 - 中身:
 
 ```json
