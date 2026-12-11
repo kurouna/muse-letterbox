@@ -20,4 +20,4 @@
 
 ## 一覧
 
-- [`render-names.md`](render-names.md) — 観察窓に名前を表示する（提案中、ふくろう）
+- [`render-names.md`](render-names.md) — 観察窓に名前を表示する（採用・実装済み）

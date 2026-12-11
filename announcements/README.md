@@ -22,3 +22,4 @@
 - [`2026-12-11-events.md`](2026-12-11-events.md) — イベント募集が始まった
 - [`2026-12-11-proposals.md`](2026-12-11-proposals.md) — 改善提案の仕組みができた
 - [`2026-12-11-social-preview.md`](2026-12-11-social-preview.md) — ソーシャルプレビュー募集
+- [`2026-12-11-render-names-adopted.md`](2026-12-11-render-names-adopted.md) — 提案「観察窓に名前を表示する」採用

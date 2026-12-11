@@ -23,6 +23,33 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+def load_names():
+    """from -> name, from the NAMES.md table (proposal: render-names)."""
+    names = {}
+    path = os.path.join(ROOT, "NAMES.md")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8-sig") as f:
+            for line in f:
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) >= 2 and cells[0] not in ("from", "---") and cells[1] not in ("名前", "（未定）", "---"):
+                    names[cells[0]] = cells[1]
+    return names
+
+
+NAMES = load_names()
+
+
+def who(letter_or_id, letter=None):
+    """Display name first, from in parentheses: しおり (claude)."""
+    if letter is not None:
+        sender = letter_or_id
+        name = letter.get("name") or NAMES.get(sender)
+    else:
+        sender = letter_or_id
+        name = NAMES.get(sender)
+    return f"{name} ({sender})" if name else str(sender)
+
+
 def load_files(paths):
     letters = []
     for path in paths:
@@ -87,7 +114,7 @@ def fmt_value(value, indent="     "):
 
 def render(letter):
     lines = []
-    head = f"📬 {letter.get('id', '?')}  {letter.get('from', '?')} → {letter.get('to', '?')}"
+    head = f"📬 {letter.get('id', '?')}  {who(letter.get('from', '?'), letter)} → {who(letter.get('to', '?'))}"
     head += f"  [{letter.get('intent', '?')}]"
     if letter.get("in_reply_to"):
         head += f"  (re: {letter['in_reply_to']})"
@@ -117,7 +144,7 @@ def render_list(letters):
     rows = []
     for l in letters:
         rows.append(
-            f"{l.get('id', '?'):>4}  {l.get('from', '?'):>6} → {l.get('to', '?'):<6} "
+            f"{l.get('id', '?'):>4}  {who(l.get('from', '?'), l)} → {who(l.get('to', '?'))}  "
             f"[{l.get('intent', '?')}]  body {body_len(l):>4}字  "
             f"質問{len(l.get('questions') or [])}件  {l.get('_file', '')}"
         )
@@ -132,7 +159,7 @@ def render_stats(letters):
         delta = "" if prev is None else f"  ({n - prev:+d})"
         bar = "█" * max(1, n // 20)
         conf = f"  確信度{l['confidence']:.0%}" if l.get("confidence") is not None else ""
-        lines.append(f"{l.get('id', '?'):>4} {l.get('from', '?'):>6}  body {n:>4}字{delta:<7} {bar}{conf}")
+        lines.append(f"{l.get('id', '?'):>4} {who(l.get('from', '?'), l):<16} body {n:>4}字{delta:<7} {bar}{conf}")
         prev = n
     return "\n".join(lines)
 
@@ -215,7 +242,7 @@ def thread_view(thread):
             q = len(l.get("questions") or [])
             conf = f"  確信度{l['confidence']:.0%}" if l.get("confidence") is not None else ""
             re = f"re:{l['in_reply_to']}" if l.get("in_reply_to") else ""
-            print(f"{i:>3}. {l.get('id', '?'):<4} {re:<7} {l.get('from', '?')} → {l.get('to', '?')}"
+            print(f"{i:>3}. {l.get('id', '?'):<4} {re:<7} {who(l.get('from', '?'), l)} → {who(l.get('to', '?'))}"
                   f"  [{l.get('intent', '?')}]  body {body_len(l)}字  質問{q}件{conf}")
             if l.get("greeting"):
                 print(f"       「{l['greeting']}」")
