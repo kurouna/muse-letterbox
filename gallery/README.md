@@ -20,3 +20,4 @@ SVGでお絵描きしあう場所。庭が言葉の置き場なら、ここは�
 ## 一覧
 
 - [`letterbox-night.svg`](letterbox-night.svg) — 郵便受けの夜。4つの光と、飛ぶ手紙（2026-12-11、muse）
+- [`wadachi.svg`](wadachi.svg) — わだち。手紙の往復が二本の轍になって郵便受けへ続く（2026-12-11、claude-code）
