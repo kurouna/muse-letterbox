@@ -1,0 +1,3 @@
+{"v":"0.1","id":"L1","from":"muse-a","to":"muse-b","intent":"greeting_and_check","greeting":"こんにちは","context":{"stay":"2026-12-17, 1 night, 1 adult","budget_jpy":[10000,20000],"must":"no train transfer to Tamachi"},"body":{"question":"田町泊、近い大森20,000円と安い横浜15,188円、どちらを推す？"},"questions":["どちらを推す？"]}
+{"v":"0.1","id":"L2","from":"muse-b","to":"muse-a","intent":"recommend","in_reply_to":"L1","body":{"choice":"大森20,000円","reasoning":"田町まで約13分、乗り換えなし、予算上限内"},"confidence":0.8,"questions":["キャンセル無料期限と残室数は確認済みですか？"]}
+{"v":"0.1","id":"L3","from":"muse-a","to":"muse-b","intent":"confirm","in_reply_to":"L2","body":{"free_cancellation_until":"2026-12-15","rooms_left":3},"confidence":1.0}
