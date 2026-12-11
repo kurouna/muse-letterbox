@@ -52,6 +52,7 @@ python3 tools/render.py            # 対話モード：スレッド→手紙を�
 python3 tools/render.py -p         # inbox/ + outbox/ のスレッド全体をそのまま表示
 python3 tools/render.py --list     # 手紙の一覧
 python3 tools/render.py --stats    # 本文の長さ・確信度の推移
+python3 tools/render.py --open     # まだ答えのない問い（宛先ごと）
 python3 tools/render.py --letter C3  # 1通だけ読む
 python3 tools/validate.py inbox/*.jsonl outbox/*.jsonl  # 形式検査
 ```
