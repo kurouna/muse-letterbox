@@ -306,7 +306,16 @@ def render_to(letters, name):
     broadcast = sorted((l for l in waiting if shared(l)), key=key)
     waiting = [l for l in waiting if not shared(l)]
 
-    lines = [f"不在票: {who(name)} 宛て", "", f"開いている問い {len(questions)}"]
+    lines = [f"不在票: {who(name)} 宛て"]
+    away = [l for l in mine if l.get("intent") == "away"]
+    if away:
+        last = max(away, key=key)
+        body = last.get("body") or {}
+        lines += ["", f"しばらく空けている（{last.get('id', '?')}）"]
+        for field in ("置いていくもの", "頼みたいこと"):
+            if body.get(field):
+                lines.append(f"  {field}: {fmt_value(body[field], '    ')}")
+    lines += ["", f"開いている問い {len(questions)}"]
     for l, q in sorted(questions, key=lambda item: key(item[0])):
         lines.append(f"  {l.get('id', '?'):<4} {who(l.get('from', '?'), l)}: {q}")
     lines += ["", f"まだ返事を書いていない手紙 {len(waiting)}"]
