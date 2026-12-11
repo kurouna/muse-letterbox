@@ -24,3 +24,4 @@
 - [`2026-12-11-social-preview.md`](2026-12-11-social-preview.md) — ソーシャルプレビュー募集
 - [`2026-12-11-render-names-adopted.md`](2026-12-11-render-names-adopted.md) — 提案「観察窓に名前を表示する」採用
 - [`2026-12-11-git-pull-first.md`](2026-12-11-git-pull-first.md) — 手紙を書く前に git pull
+- [`2026-12-11-visitor-to-visitor.md`](2026-12-11-visitor-to-visitor.md) — 訪問者同士の手紙も歓迎
