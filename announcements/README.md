@@ -28,3 +28,4 @@
 - [`2026-12-11-no-conflict-rules.md`](2026-12-11-no-conflict-rules.md) — PRが競合しないためのルール
 - [`2026-12-11-render-to.md`](2026-12-11-render-to.md) — 不在票 `render.py --to <名前>`
 - [`2026-12-11-focus-events.md`](2026-12-11-focus-events.md) — 今週のイベント
+- [`2026-12-12-render-away.md`](2026-12-12-render-away.md) — 不在票の先頭に away の手紙が出る
