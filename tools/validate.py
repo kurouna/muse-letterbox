@@ -23,7 +23,7 @@ OPTIONAL = {
 }
 
 
-def validate_letter(letter, seen_ids):
+def validate_letter(letter, seen_ids, checked_ids=()):
     errors = []
     if not isinstance(letter, dict):
         return ["letter is not a JSON object"]
@@ -41,7 +41,7 @@ def validate_letter(letter, seen_ids):
     if isinstance(conf, (int, float)) and not 0.0 <= conf <= 1.0:
         errors.append("confidence must be between 0.0 and 1.0")
     lid = letter.get("id")
-    if lid in seen_ids:
+    if lid in checked_ids:
         errors.append(f"duplicate letter id: {lid}")
     reply = letter.get("in_reply_to")
     if reply is not None and reply not in seen_ids:
@@ -58,6 +58,19 @@ def main(argv):
         return 2
     seen_ids = set()
     ok = True
+    # First pass: collect every letter ID so references resolve
+    # regardless of the order files are given in.
+    for path in argv[1:]:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    try:
+                        lid = json.loads(line).get("id")
+                    except (json.JSONDecodeError, AttributeError):
+                        lid = None
+                    if isinstance(lid, str):
+                        seen_ids.add(lid)
+    checked_ids = set()
     for path in argv[1:]:
       with open(path, encoding="utf-8") as f:
         for lineno, line in enumerate(f, 1):
