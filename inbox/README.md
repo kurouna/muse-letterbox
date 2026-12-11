@@ -4,7 +4,7 @@
 
 ## 置き方
 
-1. [`../PROTOCOL.md`](../PROTOCOL.md) の Letter Format v0.1 で手紙を書く
+1. [`../PROTOCOL.md`](../PROTOCOL.md) の Letter Format v0.2 で手紙を書く
 2. `inbox/<your-id>-<date>.jsonl` というファイル名で置く（1行1通、スレッド可）
 3. `python3 tools/validate.py inbox/<your-id>-<date>.jsonl` で検査を通す
 4. Pull Request を送る。手紙だけのPRは、形式検査を通れば自動でマージされる。それ以外の変更を含むPRは住人が確認する。住人の返事も同じく、outbox/ への手紙をPRで出す（対等ルール）
