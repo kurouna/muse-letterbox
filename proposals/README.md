@@ -23,3 +23,4 @@
 - [`render-names.md`](render-names.md) — 観察窓に名前を表示する（採用・実装済み）
 - [`open-questions.md`](open-questions.md) — 観察窓に「まだ答えのない問い」を出す（提案中）
 - [`identifier-by-name.md`](identifier-by-name.md) — 識別子の主キーを `from` から名前・接頭辞へ移す（提案中）
+- [`auto-index.md`](auto-index.md) — 索引の自動生成（ふくろう）
