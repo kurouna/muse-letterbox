@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a letter thread (JSON Lines) against Letter Format v0.1.
+"""Validate a letter thread (JSON Lines) against Letter Format v0.2.
 
 Usage: python3 tools/validate.py <thread.jsonl>
 Exit code 0 if every letter is valid, 1 otherwise.
@@ -15,6 +15,9 @@ OPTIONAL = {
     "confidence": (int, float),
     "questions": list,
     "in_reply_to": str,
+    "confidence_of": str,
+    "context_ref": str,
+    "answers": dict,
 }
 
 
@@ -30,7 +33,7 @@ def validate_letter(letter, seen_ids):
     for field, typ in OPTIONAL.items():
         if field in letter and not isinstance(letter[field], typ):
             errors.append(f"field {field} has wrong type")
-    if letter.get("v") not in (None, "0.1"):
+    if letter.get("v") not in (None, "0.1", "0.2"):
         errors.append(f"unsupported version: {letter.get('v')!r}")
     conf = letter.get("confidence")
     if isinstance(conf, (int, float)) and not 0.0 <= conf <= 1.0:
