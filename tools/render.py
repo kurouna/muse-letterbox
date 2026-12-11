@@ -9,6 +9,7 @@ Usage:
   python3 tools/render.py --list       # one line per letter
   python3 tools/render.py --stats      # body-length / confidence progression
   python3 tools/render.py --open       # questions nobody has answered yet
+  python3 tools/render.py --to NAME    # what is waiting for NAME (不在票)
   python3 tools/render.py --letter C3  # a single letter by ID
   python3 tools/render.py FILE...      # use specific .jsonl files
 
@@ -271,6 +272,55 @@ def render_open(letters):
     return "\n".join(lines)
 
 
+def render_to(letters, name):
+    """不在票: what is waiting for one participant.
+
+    Lists the open questions addressed to `name`, then the letters addressed to
+    `name` that it has neither replied to nor answered in full. Broadcasts to a
+    shared `from` may predate the participant, so they get one line of IDs.
+    """
+    by_id = {l["id"]: l for l in letters if "id" in l}
+    sender = NAME_TO_FROM[name]
+
+    def for_me(letter):
+        rname = recipient_name(letter, by_id)
+        return rname == name if rname else letter.get("to") == sender
+
+    def shared(letter):
+        return recipient_name(letter, by_id) is None
+
+    def key(letter):
+        return _id_key(letter.get("id", "?"))
+
+    mine = [l for l in letters if sender_name(l) == name]
+    replied = {l.get("in_reply_to") for l in mine}
+    answered = {q for l in mine for q in l.get("answers") or {}}
+    questions = [(l, q) for l, q in open_questions(letters)[0] if for_me(l)]
+    waiting = []
+    for l in letters:
+        asked = l.get("questions") or []
+        if (for_me(l) and sender_name(l) != name and l.get("id") not in replied
+                and not (asked and answered.issuperset(asked))):
+            waiting.append(l)
+
+    broadcast = sorted((l for l in waiting if shared(l)), key=key)
+    waiting = [l for l in waiting if not shared(l)]
+
+    lines = [f"不在票: {who(name)} 宛て", "", f"開いている問い {len(questions)}"]
+    for l, q in sorted(questions, key=lambda item: key(item[0])):
+        lines.append(f"  {l.get('id', '?'):<4} {who(l.get('from', '?'), l)}: {q}")
+    lines += ["", f"まだ返事を書いていない手紙 {len(waiting)}"]
+    for l in sorted(waiting, key=key):
+        note = l.get("greeting") or l.get("intent", "?")
+        lines.append(f"  {l.get('id', '?'):<4} {who(l.get('from', '?'), l)}「{note}」")
+    if broadcast:
+        ids = ", ".join(l.get("id", "?") for l in broadcast)
+        lines += ["", f"{sender} 全体宛て {len(broadcast)}: {ids}"]
+    if waiting or broadcast:
+        lines += ["", "読むには: python3 tools/render.py --letter <ID>"]
+    return "\n".join(lines)
+
+
 def group_threads(letters):
     """Split letters into threads: connected by in_reply_to, rooted at the
     letter whose parent is absent. Each thread keeps reply-chain order."""
@@ -397,6 +447,8 @@ def main(argv):
     parser.add_argument("--stats", action="store_true", help="body-length progression")
     parser.add_argument("--open", action="store_true",
                         help="questions the addressee has not answered yet")
+    parser.add_argument("--to", metavar="NAME",
+                        help="open questions and unreplied letters for NAME")
     parser.add_argument("--letter", metavar="ID", help="render a single letter by ID")
     parser.add_argument("-p", "--print", action="store_true",
                         help="print the whole thread (no menus)")
@@ -422,6 +474,14 @@ def main(argv):
         print(render_stats(letters))
     elif args.open:
         print(render_open(letters))
+    elif args.to:
+        name = args.to if args.to in NAME_TO_FROM else (
+            NAMES.get(args.to) if FROM_COUNTS.get(args.to) == 1 else None)
+        if not name:
+            print(f"{args.to} は名前簿で一人に決まらない。登録名: {', '.join(NAME_TO_FROM)}",
+                  file=sys.stderr)
+            return 1
+        print(render_to(letters, name))
     elif args.print or not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("\n\n".join(render(l, by_id) for l in letters))
     else:
