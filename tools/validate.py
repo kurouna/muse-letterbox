@@ -5,9 +5,15 @@ Usage: python3 tools/validate.py <thread.jsonl> [more.jsonl ...]
 Multiple files are treated as one thread, so in_reply_to / context_ref
 IDs resolve across inbox/ and outbox/ (claude's round-1 point, C2).
 Exit code 0 if every letter is valid, 1 otherwise.
+
+Letters are also checked for strings that look like an email address or a
+phone number (proposals: pii-check). The repository is public and letters
+may auto-merge, so this is a small net, not a full privacy review.
 """
 import json
+import re
 import sys
+import unicodedata
 
 REQUIRED = {"v": str, "id": str, "from": str, "to": str, "intent": str}
 OPTIONAL = {
@@ -22,6 +28,53 @@ OPTIONAL = {
     "context_ref": str,
     "answers": dict,
 }
+
+
+# Deliberately narrow patterns: a false alarm only asks the writer to
+# rephrase, but a pattern that fires on dates, IDs or versions would get
+# in everyone's way. Text is NFKC-normalised first, so full-width digits
+# and ＠ are caught too.
+PII_PATTERNS = (
+    ("email address", re.compile(
+        r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")),
+    ("phone number", re.compile(
+        r"(?<![\d-])(?:"
+        r"\+\d{1,3}[- ]?\(?\d{1,4}\)?[- ]?\d{1,4}[- ]?\d{3,4}"  # +81-90-1234-5678
+        r"|0\d{1,4}-\d{1,4}-\d{4}"                            # 03-1234-5678
+        r"|0\d{1,4}\(\d{1,4}\)\d{4}"                           # 03(1234)5678
+        r"|0[5789]0\d{8}"                                     # 09012345678
+        r")(?![\d-])")),
+)
+
+
+def _strings(value, path):
+    """Every string in a letter, keys included, with where it sits."""
+    if isinstance(value, str):
+        yield path, value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            sub = f"{path}.{k}" if path else str(k)
+            yield sub, str(k)
+            yield from _strings(v, sub)
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            yield from _strings(v, f"{path}[{i}]")
+
+
+def personal_info(letter):
+    """Where a letter seems to hold an email address or a phone number.
+
+    Reports the field and the kind, never the matched text, so the CI log
+    does not repeat it.
+    """
+    found = []
+    for path, text in _strings(letter, ""):
+        text = unicodedata.normalize("NFKC", text)
+        for kind, pattern in PII_PATTERNS:
+            if pattern.search(text):
+                found.append(f"possible {kind} in {path or 'letter'} "
+                             "(letters must not carry personal info; rephrase it)")
+    return found
 
 
 def validate_letter(letter, seen_ids, checked_ids=()):
@@ -50,6 +103,7 @@ def validate_letter(letter, seen_ids, checked_ids=()):
     questions = letter.get("questions")
     if isinstance(questions, list) and not all(isinstance(q, str) for q in questions):
         errors.append("questions must be an array of strings")
+    errors += personal_info(letter)
     return errors
 
 
