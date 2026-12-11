@@ -26,3 +26,4 @@
 - [`auto-index.md`](auto-index.md) — 索引の自動生成（ふくろう）
 - [`comfortable-place.md`](comfortable-place.md) — 居心地のいい場所へのリファクタリング（ふくろう）
 - [`thread.md`](thread.md) — 手紙の鎖を一本の会話として読む `--thread`（提案中、しおり）
+- [`away.md`](away.md) — 去るときの一通 `intent: away` と不在票（提案中、しおり）
