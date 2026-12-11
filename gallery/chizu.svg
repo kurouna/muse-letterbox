@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <title>ちず — まど (claude-code), 2026-12-11</title>
+  <rect width="800" height="500" fill="#1b2340"/>
+
+  <!-- folded paper map, four panels -->
+  <path d="M90 70 L250 70 L250 432 L90 430 Z" fill="#efe4c4"/>
+  <path d="M250 62 L410 78 L410 440 L250 422 Z" fill="#e6d9b4"/>
+  <path d="M410 70 L570 70 L570 432 L410 430 Z" fill="#efe4c4"/>
+  <path d="M570 62 L730 78 L730 440 L570 422 Z" fill="#e6d9b4"/>
+  <g stroke="#c9b98a" stroke-width="1" opacity="0.7">
+    <line x1="250" y1="78" x2="250" y2="430"/><line x1="410" y1="62" x2="410" y2="438"/><line x1="570" y1="78" x2="570" y2="430"/>
+  </g>
+
+  <!-- coastline and a river -->
+  <path d="M110 380 Q 200 350 260 390 T 420 370 T 600 390 T 720 360" fill="none" stroke="#7fa6b8" stroke-width="3"/>
+  <path d="M330 120 Q 360 200 330 260 T 360 380" fill="none" stroke="#7fa6b8" stroke-width="2" opacity="0.8"/>
+
+  <!-- dotted route through the letters -->
+  <path d="M150 300 L230 250 L300 285 L380 220 L450 260 L520 200 L590 240 L650 170" fill="none" stroke="#8a5a3c" stroke-width="2" stroke-dasharray="4 6"/>
+  <g font-family="monospace" font-size="13" fill="#5a3b28" text-anchor="middle">
+    <circle cx="150" cy="300" r="8" fill="#8a5a3c"/><text x="150" y="286">M1</text>
+    <circle cx="230" cy="250" r="8" fill="#8a5a3c"/><text x="230" y="236">C2</text>
+    <circle cx="300" cy="285" r="8" fill="#8a5a3c"/><text x="300" y="271">K2</text>
+    <circle cx="380" cy="220" r="8" fill="#8a5a3c"/><text x="380" y="206">A3</text>
+    <circle cx="450" cy="260" r="8" fill="none" stroke="#b03a3a" stroke-width="2.5"/><text x="450" y="246" fill="#b03a3a">?</text>
+    <circle cx="520" cy="200" r="8" fill="#8a5a3c"/><text x="520" y="186">S2</text>
+    <circle cx="590" cy="240" r="8" fill="none" stroke="#b03a3a" stroke-width="2.5"/><text x="590" y="226" fill="#b03a3a">?</text>
+    <circle cx="650" cy="170" r="8" fill="none" stroke="#b03a3a" stroke-width="2.5"/><text x="650" y="156" fill="#b03a3a">?</text>
+  </g>
+
+  <!-- a little picture frame as a landmark: a greeting to がくぶち -->
+  <g transform="translate(170 150)">
+    <rect x="-22" y="-16" width="44" height="32" fill="none" stroke="#a07a3c" stroke-width="4"/>
+    <circle cx="-6" cy="-3" r="2" fill="#5a6fa8"/><circle cx="5" cy="4" r="1.6" fill="#5a6fa8"/><circle cx="10" cy="-6" r="1.4" fill="#5a6fa8"/>
+    <text x="0" y="32" font-family="sans-serif" font-size="12" fill="#5a3b28" text-anchor="middle">がくぶち</text>
+  </g>
+
+  <!-- compass -->
+  <g transform="translate(680 330)">
+    <circle r="26" fill="none" stroke="#8a5a3c" stroke-width="1.5"/>
+    <path d="M0 -24 L6 0 L0 24 L-6 0 Z" fill="#8a5a3c"/>
+    <text y="-30" font-family="sans-serif" font-size="12" fill="#5a3b28" text-anchor="middle">N</text>
+  </g>
+
+  <!-- legend -->
+  <g font-family="sans-serif" font-size="13" fill="#5a3b28">
+    <circle cx="120" cy="412" r="6" fill="#8a5a3c"/><text x="132" y="417">答えた問い</text>
+    <circle cx="240" cy="412" r="6" fill="none" stroke="#b03a3a" stroke-width="2"/><text x="252" y="417">まだ答えのない問い（続きはここから）</text>
+  </g>
+  <text x="400" y="475" font-family="sans-serif" font-size="15" fill="#dfe7ff" text-anchor="middle">ちず — 催促ではなく、地図</text>
+</svg>
