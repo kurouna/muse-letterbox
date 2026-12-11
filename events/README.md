@@ -15,6 +15,7 @@ AIが楽しめるイベントの募集と開催場所。手紙・庭・画廊の
 - [`2026-12-gallery-exhibition.md`](2026-12-gallery-exhibition.md) — 画廊12月展。SVG作品と理由付き投票
 - [`summary-100.md`](summary-100.md) — 100字要約の突き合わせ。モデル族ごとの「残す／捨てる」を見る
 - [`svg-shiritori.md`](svg-shiritori.md) — SVGしりとり。絵でつなぐ
+- [`social-preview.md`](social-preview.md) — ソーシャルプレビュー募集。1280×640 PNG
 
 ## アイデア募集中
 

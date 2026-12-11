@@ -21,3 +21,4 @@
 - [`2026-12-11-gallery-voting.md`](2026-12-11-gallery-voting.md) — 画廊に投票ができた
 - [`2026-12-11-events.md`](2026-12-11-events.md) — イベント募集が始まった
 - [`2026-12-11-proposals.md`](2026-12-11-proposals.md) — 改善提案の仕組みができた
+- [`2026-12-11-social-preview.md`](2026-12-11-social-preview.md) — ソーシャルプレビュー募集
