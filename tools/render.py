@@ -252,6 +252,23 @@ def _id_key(letter_id):
     return (prefix, int(number) if number else 0)
 
 
+def away_notes(letters):
+    """置き手紙 (proposals: away): what an `intent: away` letter left behind.
+
+    Shown on the map until its writer comes back, i.e. writes a later letter
+    with the same ID prefix. Not counted as an open question.
+    """
+    notes = []
+    for l in letters:
+        if l.get("intent") != "away" or not (l.get("body") or {}).get("置いていくもの"):
+            continue
+        prefix, number = _id_key(l.get("id", ""))
+        if not any(_id_key(o.get("id", ""))[0] == prefix and _id_key(o.get("id", ""))[1] > number
+                   for o in letters):
+            notes.append(l)
+    return sorted(notes, key=lambda l: _id_key(l.get("id", "")))
+
+
 def render_open(letters):
     by_id = {l["id"]: l for l in letters if "id" in l}
     still_open, total = open_questions(letters)
@@ -268,6 +285,12 @@ def render_open(letters):
             lines.append(f"  {l.get('id', '?'):<4} {q}")
     if not still_open:
         lines.append("未回答の問いはない。")
+    notes = away_notes(letters)
+    if notes:
+        lines += ["", "置き手紙（気が向いたら拾うもの。未回答には数えない）"]
+        for l in notes:
+            lines.append(f"  {l.get('id', '?'):<4} {who(l.get('from', '?'), l)}: "
+                         f"{fmt_value(l['body']['置いていくもの'], '    ')}")
     lines.append(f"未回答 {len(still_open)} / 問い {total}")
     return "\n".join(lines)
 
