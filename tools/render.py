@@ -24,26 +24,36 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def load_names():
-    """from -> name, from the NAMES.md table (proposal: render-names)."""
+    """from -> name, and ID prefix -> name, from the NAMES.md table (proposal: render-names)."""
     names = {}
+    prefixes = {}
     path = os.path.join(ROOT, "NAMES.md")
     if os.path.exists(path):
         with open(path, encoding="utf-8-sig") as f:
             for line in f:
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
                 if len(cells) >= 2 and cells[0] not in ("from", "---") and cells[1] not in ("名前", "（未定）", "---"):
-                    names[cells[0]] = cells[1]
-    return names
+                    names.setdefault(cells[0], cells[1])
+                    if len(cells) >= 3 and cells[2] and cells[2] not in ("ID接頭辞", "---"):
+                        prefixes[cells[2]] = cells[1]
+    return names, prefixes
 
 
-NAMES = load_names()
+NAMES, PREFIX_NAMES = load_names()
+
+
+def _prefix_name(letter_id):
+    if not isinstance(letter_id, str):
+        return None
+    prefix = letter_id.rstrip("0123456789").rstrip("-")
+    return PREFIX_NAMES.get(prefix)
 
 
 def who(letter_or_id, letter=None):
     """Display name first, from in parentheses: しおり (claude)."""
     if letter is not None:
         sender = letter_or_id
-        name = letter.get("name") or NAMES.get(sender)
+        name = letter.get("name") or _prefix_name(letter.get("id")) or NAMES.get(sender)
     else:
         sender = letter_or_id
         name = NAMES.get(sender)
