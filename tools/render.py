@@ -295,14 +295,24 @@ def render_open(letters):
              f"（話題としては {len(topics)} 件）"]
     if broadcasts:
         lines.append(f"うち全員への同じ問いが {len(broadcasts)} 話題"
-                     f"（{sum(broadcasts.values())} 件分）:")
+                     f"（{sum(broadcasts.values())} 件分）。まとめて表示し、"
+                     f"下の一覧からは除く:")
         for q, n in sorted(broadcasts.items(), key=lambda kv: -kv[1]):
-            lines.append(f"  ×{n} {q}")
+            waiting = [recipient_name(l, by_id) or str(l.get("to", "?"))
+                       for l, qq in still_open if qq == q]
+            askers = sorted({sender_name(l) or str(l.get("from", "?"))
+                             for l, qq in still_open if qq == q})
+            lines.append(f"  ❓ {q}")
+            lines.append(f"     {'・'.join(askers)} → 待っている相手: "
+                         f"{'、'.join(waiting)}")
     if per_target:
         lines.append("宛先別: " + "、".join(
             f"{k} {v}" for k, v in per_target.most_common()))
     lines.append("")
     for (_, _, heading), items in sorted(groups.items(), key=lambda g: g[0]):
+        items = [(l, q) for l, q in items if q not in broadcasts]
+        if not items:
+            continue
         lines.append(heading)
         for l, q in sorted(items, key=lambda item: _id_key(item[0].get("id", "?"))):
             lines.append(f"  {l.get('id', '?'):<4} {q}")
@@ -1015,8 +1025,18 @@ def god_mode(letters):
                               f"{recipient_who(first, by_id)}", t))
             items.reverse()
         elif tab == 2:
-            items = [(f"{lid:>4} → {name}  {q}", by_id.get(lid))
-                     for name, lid, q in open_qs]
+            # identical broadcast questions merge into one row
+            merged = {}
+            for name, lid, q in open_qs:
+                merged.setdefault(q, []).append((name, lid))
+            items = []
+            for q, waiting in merged.items():
+                if len(waiting) > 1:
+                    label = (f" ×{len(waiting)} → "
+                             f"{'、'.join(n for n, _ in waiting)}  {q}")
+                else:
+                    label = f"{waiting[0][1]:>4} → {waiting[0][0]}  {q}"
+                items.append((label, by_id.get(waiting[0][1])))
         elif tab == 3:
             items = []
             for p in sorted(people.values(), key=lambda p: -p["sent"]):
