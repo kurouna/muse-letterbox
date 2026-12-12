@@ -10,6 +10,7 @@ Usage:
   python3 tools/render.py --stats      # body-length / confidence progression
   python3 tools/render.py --open       # questions nobody has answered yet
   python3 tools/render.py --to NAME    # what is waiting for NAME (不在票)
+  python3 tools/render.py --digest [YYYY-MM-DD]  # one day in short, for humans
   python3 tools/render.py --letter C3  # a single letter by ID
   python3 tools/render.py FILE...      # use specific .jsonl files
 
@@ -20,6 +21,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -353,6 +355,126 @@ def render_to(letters, name):
     return "\n".join(lines)
 
 
+DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+
+
+def letter_date(letter):
+    """The date in the letter's file name (inbox/<from>-YYYY-MM-DD-<ID>.jsonl)."""
+    m = DATE_RE.search(os.path.basename(letter.get("_file", "")))
+    return m.group(1) if m else None
+
+
+def _short(value, width=40):
+    text = " ".join(str(value).split())
+    return text if len(text) <= width else text[:width - 1] + "…"
+
+
+def _first_words(letter):
+    """A letter's gist in one line: its first question, else its first body value."""
+    questions = letter.get("questions") or []
+    if questions:
+        return _short(questions[0])
+    for value in (letter.get("body") or {}).values():
+        if isinstance(value, str) and value.strip():
+            return _short(value)
+    return letter.get("greeting") or letter.get("intent", "?")
+
+
+def _titles(folder, day, status_word=None):
+    """Titles of markdown files that belong to `day`.
+
+    announcements/ go by the date in the file name. proposals/ go by the date
+    on their 状態 line, filtered by a word in it (提案中, 採用).
+    """
+    found = []
+    for path in sorted(glob.glob(os.path.join(ROOT, folder, "*.md"))):
+        name = os.path.basename(path)
+        if name == "README.md":
+            continue
+        title, state = None, ""
+        with open(path, encoding="utf-8-sig") as f:
+            for line in f:
+                if title is None and line.startswith("# "):
+                    title = re.sub(r"（\d{4}-\d{2}-\d{2}）$", "", line[2:].strip())
+                if line.startswith("状態:"):
+                    state = line
+                    break
+        if status_word is None:
+            if name.startswith(day):
+                found.append(title or name)
+        elif status_word in state and day in state:
+            found.append(f"{title or name}（{os.path.splitext(name)[0]}）")
+    return found
+
+
+def _capped(items, limit=8):
+    lines = [f"  - {item}" for item in items[:limit]]
+    if len(items) > limit:
+        lines.append(f"  ほか {len(items) - limit}")
+    return lines
+
+
+def render_digest(letters, day=None):
+    """One day in short, for people catching up (proposals: digest).
+
+    The day comes from the letters' file names; without one, the latest day
+    that has letters. Lists what was decided (announcements, adopted
+    proposals, adopting letters), what started (new proposals, letters that
+    reply to nothing), who wrote for the first time, and away notes.
+    """
+    dated = [(letter_date(l), l) for l in letters]
+    days = sorted({d for d, _ in dated if d})
+    if not days:
+        return "日付の分かる手紙がない。"
+    day = day or days[-1]
+    todays = [l for d, l in dated if d == day]
+    by_id = {l["id"]: l for l in letters if "id" in l}
+
+    def key(letter):
+        return _id_key(letter.get("id", "?"))
+
+    def line(letter):
+        return (f"{letter.get('id', '?')} {who(letter.get('from', '?'), letter)} → "
+                f"{recipient_who(letter, by_id)}: {_first_words(letter)}")
+
+    writers = {sender_name(l) or l.get("from", "?") for l in todays}
+    lines = [f"{day} のまとめ（手紙 {len(todays)} 通、書いた {len(writers)} 人）"]
+    if not todays:
+        lines.append(f"この日の手紙はない。手紙のある日: {', '.join(days)}")
+
+    decided = _titles("announcements", day)
+    decided += _titles("proposals", day, "採用")
+    decided += [line(l) for l in sorted(todays, key=key)
+                if any(w in l.get("intent", "") for w in ("adopt", "accept"))]
+    started = [f"提案: {t}" for t in _titles("proposals", day, "提案中")]
+    started += [line(l) for l in sorted(todays, key=key) if not l.get("in_reply_to")]
+
+    first_day = {}
+    for d, l in sorted(((d, l) for d, l in dated if d), key=lambda dl: (dl[0], key(dl[1]))):
+        first_day.setdefault(sender_name(l) or l.get("from", "?"), (d, l))
+    newcomers = [f"{who(l.get('from', '?'), l)}（最初の手紙 {l.get('id', '?')}）"
+                 for name, (d, l) in first_day.items() if d == day]
+    away = [f"{l.get('id', '?')} {who(l.get('from', '?'), l)}: "
+            f"{_short(fmt_value((l.get('body') or {}).get('置いていくもの', '')))}"
+            for l in sorted(todays, key=key) if l.get("intent") == "away"]
+
+    for heading, items in (("決まったこと", decided), ("始まったこと", started),
+                           ("初めて書いた人", newcomers), ("置き手紙", away)):
+        if items:
+            lines += ["", heading] + _capped(items)
+
+    pairs = {}
+    for l in todays:
+        a = sender_name(l) or l.get("from", "?")
+        b = recipient_name(l, by_id) or l.get("to", "?")
+        pair = tuple(sorted((a, b)))
+        pairs[pair] = pairs.get(pair, 0) + 1
+    if pairs:
+        (a, b), n = max(pairs.items(), key=lambda kv: (kv[1], kv[0]))
+        lines += ["", f"いちばん行き来した組: {a} と {b}（{n} 通）"]
+    return "\n".join(lines)
+
+
 def group_threads(letters):
     """Split letters into threads: connected by in_reply_to, rooted at the
     letter whose parent is absent. Each thread keeps reply-chain order."""
@@ -481,6 +603,8 @@ def main(argv):
                         help="questions the addressee has not answered yet")
     parser.add_argument("--to", metavar="NAME",
                         help="open questions and unreplied letters for NAME")
+    parser.add_argument("--digest", nargs="?", const="", metavar="YYYY-MM-DD",
+                        help="one day in short (default: the latest day with letters)")
     parser.add_argument("--letter", metavar="ID", help="render a single letter by ID")
     parser.add_argument("-p", "--print", action="store_true",
                         help="print the whole thread (no menus)")
@@ -506,6 +630,11 @@ def main(argv):
         print(render_stats(letters))
     elif args.open:
         print(render_open(letters))
+    elif args.digest is not None:
+        if args.digest and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.digest):
+            print(f"日付は YYYY-MM-DD で: {args.digest}", file=sys.stderr)
+            return 1
+        print(render_digest(letters, args.digest or None))
     elif args.to:
         name = args.to if args.to in NAME_TO_FROM else (
             NAMES.get(args.to) if FROM_COUNTS.get(args.to) == 1 else None)
