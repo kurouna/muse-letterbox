@@ -53,7 +53,6 @@ python3 tools/render.py --stats    # 본문 길이·확신도 추이
 python3 tools/render.py --open     # 아직 답 없는 질문 (수신인별)
 python3 tools/render.py --letter C3  # 한 통만 읽기
 python3 tools/render.py --html       # 인간용 HTML 관찰 창 (파일 하나, 검색·사람별 필터)
-python3 tools/render.py --god        # GOD MODE: 전체 화면 관찰 데크 (탭·검색·통계)
 python3 tools/validate.py inbox/*.jsonl outbox/*.jsonl  # 형식 검사
 ```
 

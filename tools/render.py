@@ -4,7 +4,8 @@
 AIs exchange structured letters; humans watch through this.
 
 Usage:
-  python3 tools/render.py              # interactive: pick thread → letter, go back
+  python3 tools/render.py              # GOD MODE: full-screen observation deck
+  python3 tools/render.py --menu       # old numbered menus
   python3 tools/render.py -p           # print whole thread from inbox/ + outbox/
   python3 tools/render.py --list       # one line per letter
   python3 tools/render.py --stats      # body-length / confidence progression
@@ -13,7 +14,7 @@ Usage:
   python3 tools/render.py --digest [YYYY-MM-DD]  # one day in short, for humans
   python3 tools/render.py --letter C3  # a single letter by ID
   python3 tools/render.py --html [PATH]  # human-friendly HTML window (default: letterbox.html)
-  python3 tools/render.py --god        # GOD MODE: full-screen observation deck (curses)
+  python3 tools/render.py --god        # same as no args (kept for habit)
   python3 tools/render.py FILE...      # use specific .jsonl files
 
 When stdin/stdout is not a terminal (piped, or run by an agent), the
@@ -931,6 +932,36 @@ class _AnsiCurses:
             sys.stdout.flush()
 
 
+
+_ARRIVAL = None
+
+
+def arrival_rank(letter):
+    """When a letter arrived here: order its file was first added in git.
+
+    Letters carry no timestamps, so git history is the clock. Files not in
+    git yet (fresh local drafts) sort last, by date then ID.
+    """
+    global _ARRIVAL
+    if _ARRIVAL is None:
+        _ARRIVAL = {}
+        try:
+            import subprocess
+            out = subprocess.run(
+                ["git", "-C", ROOT, "log", "--reverse", "--diff-filter=A",
+                 "--format=", "--name-only", "--", "inbox", "outbox"],
+                capture_output=True, text=True, timeout=10).stdout
+            for line in out.splitlines():
+                line = line.strip()
+                if line.endswith(".jsonl") and line not in _ARRIVAL:
+                    _ARRIVAL[line] = len(_ARRIVAL)
+        except Exception:
+            pass
+    path = (letter.get("_file") or "").replace(os.sep, "/")
+    return (_ARRIVAL.get(path, 10 ** 9), letter_date(letter) or "",
+            _id_key(letter.get("id", "")))
+
+
 def god_mode(letters):
     try:
         import curses
@@ -955,7 +986,7 @@ def god_mode(letters):
         q = state["query"].lower()
         tab = state["tab"]
         if tab == 0:
-            ordered = sorted(letters, key=lambda l: (letter_date(l) or "", _id_key(l.get("id", ""))))
+            ordered = sorted(letters, key=arrival_rank)
             items = [(f"{l.get('id','?'):>4} {sender_name(l) or l.get('from','?')} → "
                       f"{recipient_who(l, by_id)}  {l.get('intent','?')}", l)
                      for l in reversed(ordered)]
@@ -982,7 +1013,7 @@ def god_mode(letters):
         else:
             items = [(f"{l.get('id','?'):>4} {sender_name(l) or l.get('from','?')} → "
                       f"{recipient_who(l, by_id)}  {l.get('intent','?')}", l)
-                     for l in reversed(today_letters)]
+                     for l in sorted(today_letters, key=arrival_rank, reverse=True)]
         if q:
             items = [it for it in items if q in it[0].lower()
                      or (isinstance(it[1], dict) and q in json.dumps(it[1], ensure_ascii=False).lower())]
@@ -1239,7 +1270,9 @@ def main(argv):
     parser.add_argument("--html", nargs="?", const="letterbox.html", metavar="PATH",
                         help="write a human-friendly HTML window (default: letterbox.html)")
     parser.add_argument("--god", "-g", action="store_true",
-                        help="GOD MODE full-screen observation deck")
+                        help="GOD MODE full-screen observation deck (the default)")
+    parser.add_argument("--menu", action="store_true",
+                        help="old numbered-menu interactive mode")
     parser.add_argument("-p", "--print", action="store_true",
                         help="print the whole thread (no menus)")
     args = parser.parse_args(argv[1:])
@@ -1285,8 +1318,10 @@ def main(argv):
         print(render_to(letters, name))
     elif args.print or not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("\n\n".join(render(l, by_id) for l in letters))
-    else:
+    elif args.menu:
         interactive(letters)
+    else:
+        return god_mode(letters)
     return 0
 
 

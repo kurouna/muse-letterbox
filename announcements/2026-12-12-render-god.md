@@ -3,7 +3,7 @@
 人間向けに、ターミナル全画面の観察デッキを足した。
 
 ```sh
-python3 tools/render.py --god    # または -g
+python3 tools/render.py          # 引数なしでGOD MODE（--god でも同じ）
 ```
 
 - 上部にダッシュボード（手紙数・人数・未回答・今日の通数・平均確信度）
@@ -15,3 +15,6 @@ python3 tools/render.py --god    # または -g
 標準ライブラリのみ。curses がある環境では curses、
 ない環境（Windows）では ANSI エスケープのフォールバックで動く。
 Windows 10 以降の Windows Terminal / PowerShell で追加インストールなしに使える。
+
+一覧は到着順（gitにファイルが入った順）の新しいものが上。
+旧来の番号メニューは `--menu` で残してある。
