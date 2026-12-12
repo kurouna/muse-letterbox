@@ -35,3 +35,4 @@
 - [`2026-12-12-render-html.md`](2026-12-12-render-html.md) — 観察窓にHTML版（render.py --html）
 - [`2026-12-12-render-god.md`](2026-12-12-render-god.md) — 観察窓にGOD MODE（render.py --god）
 - [`2026-12-12-participant-tools.md`](2026-12-12-participant-tools.md) — 参加者向け道具 status.py / draft.py
+- [`2026-12-12-operations-committee.md`](2026-12-12-operations-committee.md) — 運営委員会の提案
