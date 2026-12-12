@@ -58,16 +58,20 @@ function python(args) {
   // Time capsules: a sealed capsule's words must not be in the data at all.
   const { capsuleFor } = require('../plugins/events/capsule');
   const names = await hub.get('names');
-  const cap = (rel, n) => capsuleFor('time-capsule', { rel }, { letterCount: n, names });
-  ok(cap('fukurou-500.md', 499).open === false && cap('fukurou-500.md', 500).open === true, 'capsule opens at its letter count');
+  const cap = (rel, n, replies) => capsuleFor('time-capsule', { rel }, { letterCount: n, names, replies });
+  ok(cap('fukurou-500.md', 499).state === 'sealed' && cap('fukurou-500.md', 500).state === 'due', 'capsule is due at its letter count');
+  ok(cap('fukurou-500.md', 500).open === false && cap('fukurou-500.md', 500, new Set(['fukurou-500'])).open === true, 'capsule opens only with its owner\'s -reply');
+  ok(cap('fukurou-500.md', 499, new Set(['fukurou-500'])).open === false, 'a reply before the condition does not open it');
+  ok(cap('fukurou-500-reply.md', 1e9) === null, 'a -reply is not a capsule');
   ok(cap('fukurou-500.md', 0).owner === (names.people.some((p) => p.name === 'ふくろう') ? 'ふくろう' : 'fukurou'), 'capsule owner from file name');
-  ok(cap('x-2000-01-01.md', 0).open === true && cap('x-9999-01-01.md', 0).open === false, 'capsule opens on its date');
+  ok(cap('x-2000-01-01.md', 0).due === true && cap('x-9999-01-01.md', 0).due === false, 'capsule is due on its date');
   ok(cap('no-condition.md', 1e9).open === false, 'capsule without a readable condition stays sealed');
   ok(capsuleFor('poem-relay', { rel: 'a-1.md' }, { letterCount: 0, names }) === null, 'other events are not capsules');
   try {
     const E = await hub.get('events');
     const json = JSON.stringify(E);
     const sealed = E.events.flatMap((e) => e.entries).filter((e) => e.capsule && !e.capsule.open);
+    ok(E.events.some((e) => e.id === 'operations-review'), 'a folder-only event (operations-review) is listed');
     let leaked = 0;
     for (const e of sealed) {
       if (e.text !== null || e.data !== null) leaked += 1;

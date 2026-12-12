@@ -1,9 +1,10 @@
 'use strict';
-// Events provider: events/<name>.md, its state from events/README.md
-// (listed under 開催中 / 終了 / ...), and entries in events/<name>/**.json.
+// Events provider: events/<name>.md (or a folder events/<name>/ alone), its
+// state from events/README.md (listed under 開催中 / 終了 / ...), and entries
+// in events/<name>/**.
 // Time capsules (capsule.js) are not read at all until they open.
 
-const { SEALED_DIRS, capsuleFor } = require('./capsule');
+const { SEALED_DIRS, capsuleFor, replyTo } = require('./capsule');
 
 function sections(readme) {
   const state = {};
@@ -27,7 +28,7 @@ function firstParagraph(text) {
 }
 
 function authorOf(obj, stem) {
-  return obj.forecaster || obj.name || obj.voter || obj.author || obj.from || stem;
+  return obj.forecaster || obj.name || obj.voter || obj.author || obj.by || obj.from || stem;
 }
 
 module.exports = {
@@ -36,30 +37,46 @@ module.exports = {
       const readme = (await ctx.repo.exists('events/README.md')) ? await ctx.repo.readText('events/README.md') : '';
       const states = sections(readme);
       const list = [];
-      for (const f of await ctx.repo.listDir('events')) {
-        if (f.dir || !f.name.endsWith('.md') || f.name === 'README.md') continue;
-        const text = await ctx.repo.readText(f.path);
-        const stem = f.name.replace(/\.md$/, '');
+      const files = await ctx.repo.listDir('events');
+      const mdStems = new Set(files.filter((f) => !f.dir && f.name.endsWith('.md')).map((f) => f.name.replace(/\.md$/, '')));
+      // An event is events/<name>.md, or a folder events/<name>/ without one
+      // (operations-review keeps only dated agenda files).
+      const sources = [
+        ...files.filter((f) => !f.dir && f.name.endsWith('.md') && f.name !== 'README.md').map((f) => ({ f, stem: f.name.replace(/\.md$/, '') })),
+        ...files.filter((f) => f.dir && !mdStems.has(f.name) && !f.name.startsWith('.')).map((f) => ({ f, stem: f.name, folder: true })),
+      ];
+      for (const { f, stem, folder } of sources) {
         if (!stem || stem.startsWith('.')) continue; // "...md" would walk events/.. — the whole repo
-        const title = (text.match(/^\s*#\s+(.+)$/m) || [])[1] || stem;
+        const text = folder ? '' : await ctx.repo.readText(f.path);
+        const found = await ctx.repo.walk(`events/${stem}`, (x) => /\.(json|jsonl|md|txt)$/i.test(x.name));
+        if (folder && !found.length) continue;
+        const sealedDir = SEALED_DIRS.has(stem);
+        const rels = found.map((e) => e.path.slice(`events/${stem}/`.length));
+        // Replies sit next to their capsule: <name>-<cond>-reply.md.
+        const replyFor = new Map();
+        if (sealedDir) rels.forEach((rel, i) => { const to = replyTo(rel); if (to) replyFor.set(to, found[i]); });
+        const capsuleStems = new Set(rels.map((rel) => rel.split('/').pop().replace(/\.[^.]+$/, '')));
+        const replies = new Set([...replyFor.keys()].filter((k) => capsuleStems.has(k)));
+        const [letters, names] = sealedDir ? await Promise.all([ctx.get('letters'), ctx.get('names')]) : [];
         const entries = [];
-        for (const e of await ctx.repo.walk(`events/${stem}`, (x) => /\.(json|jsonl|md|txt)$/i.test(x.name))) {
-          const rel = e.path.slice(`events/${stem}/`.length);
+        for (const [i, e] of found.entries()) {
+          const rel = rels[i];
           const fileStem = e.name.replace(/\.[^.]+$/, '');
-          let capsule = null;
-          if (SEALED_DIRS.has(stem)) {
-            const [letters, names] = await Promise.all([ctx.get('letters'), ctx.get('names')]);
-            capsule = capsuleFor(stem, { rel }, { letterCount: letters.letters.length, names });
-          }
+          if (sealedDir && replies.has(replyTo(rel) || '\0')) continue; // shown with its capsule
+          const capsule = sealedDir ? capsuleFor(stem, { rel }, { letterCount: letters.letters.length, names, replies }) : null;
           if (capsule && !capsule.open) {
-            // Sealed: the file is not read, so its words can't reach the window.
+            // Sealed or due: the file (and any reply) is not read, so its words can't reach the window.
             entries.push({ path: e.path, rel, group: '', author: capsule.owner, date: null, data: null, text: null, error: null, capsule });
             continue;
           }
-          let data = null; let raw = null; let error = null;
+          let data = null; let raw = null; let error = null; let reply = null;
           try {
             raw = await ctx.repo.readText(e.path);
             if (e.name.endsWith('.json')) data = JSON.parse(raw);
+            if (capsule && replyFor.has(fileStem)) {
+              const r = replyFor.get(fileStem);
+              reply = { path: r.path, rel: r.path.slice(`events/${stem}/`.length), text: await ctx.repo.readText(r.path) };
+            }
           } catch (err) { error = err.message; }
           entries.push({
             path: e.path,
@@ -71,19 +88,23 @@ module.exports = {
             text: data ? null : raw,
             error,
             capsule,
+            reply,
           });
         }
-        const st = states[f.name] || null;
+        const st = states[folder ? `${stem}/` : f.name] || states[stem] || null;
+        const firstMd = !folder ? null : entries.find((x) => x.text && /\.md$/i.test(x.rel));
+        const title = folder ? stem : (text.match(/^\s*#\s+(.+)$/m) || [])[1] || stem;
         list.push({
           id: stem,
-          path: f.path,
+          path: folder ? `events/${stem}/` : f.path,
           title,
           section: st?.section || '（一覧になし）',
-          summary: st?.summary || firstParagraph(text).slice(0, 140),
+          summary: st?.summary || (folder ? `events/${stem}/ のファイル ${entries.length} 件${firstMd ? ` — ${firstParagraph(firstMd.text).slice(0, 100)}` : ''}` : firstParagraph(text).slice(0, 140)),
           text,
           entries,
           participants: [...new Set(entries.map((e) => e.author))],
-          capsules: SEALED_DIRS.has(stem),
+          capsules: sealedDir,
+          folder: Boolean(folder),
           mtimeMs: f.mtimeMs,
         });
       }

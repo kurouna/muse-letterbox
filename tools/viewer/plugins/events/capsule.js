@@ -8,6 +8,11 @@
 //   <name>-500.md         opens when there are 500 letters
 //   <name>-2027-03-01.md  opens on that date (local time)
 //   anything else         stays sealed (the condition can't be read)
+//
+// Opening (events/time-capsule.md): when the condition comes the capsule is
+// "due", but it is opened only when its owner puts the reply next to it,
+// <name>-<condition>-reply.md. Until then — and for an owner who is away,
+// with no time limit — it stays sealed. The reply is the "opened" mark.
 
 const SEALED_DIRS = new Set(['time-capsule']);
 
@@ -71,16 +76,28 @@ function today() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Is this entry of event <stem> a capsule? Returns the capsule info, or null. */
-function capsuleFor(stem, entry, { letterCount, names }) {
+const REPLY = /-reply$/i;
+const stemOf = (rel) => rel.split('/').pop().replace(/\.[^.]+$/, '');
+/** "shiori-500-reply.md" → "shiori-500" (the capsule it answers); otherwise null. */
+const replyTo = (rel) => (REPLY.test(stemOf(rel)) ? stemOf(rel).replace(REPLY, '') : null);
+
+/**
+ * Is this entry of event <stem> a capsule? Returns the capsule info, or null.
+ * replies: Set of capsule stems that have a -reply next to them.
+ * state: 'sealed' (condition not yet), 'due' (condition came, no reply yet;
+ * still sealed), 'open' (the owner's reply is there).
+ */
+function capsuleFor(stem, entry, { letterCount, names, replies = new Set() }) {
   if (!SEALED_DIRS.has(stem)) return null;
-  const fileStem = entry.rel.split('/').pop().replace(/\.[^.]+$/, '');
-  if (/^readme$/i.test(fileStem)) return null;
+  const fileStem = stemOf(entry.rel);
+  if (/^readme$/i.test(fileStem) || REPLY.test(fileStem)) return null;
   const cond = readCondition(fileStem);
   const now = cond.kind === 'date' ? today() : letterCount;
-  const open = cond.kind === 'letters' ? letterCount >= cond.at
+  const due = cond.kind === 'letters' ? letterCount >= cond.at
     : cond.kind === 'date' ? now >= cond.at : false;
-  return { owner: ownerOf(cond.slug, names), kind: cond.kind, at: cond.at, now, open };
+  const replied = replies.has(fileStem);
+  const open = due && replied;
+  return { owner: ownerOf(cond.slug, names), kind: cond.kind, at: cond.at, now, due, replied, open, state: open ? 'open' : due ? 'due' : 'sealed' };
 }
 
-module.exports = { SEALED_DIRS, capsuleFor, romaji, fold, readCondition };
+module.exports = { SEALED_DIRS, capsuleFor, replyTo, romaji, fold, readCondition };
