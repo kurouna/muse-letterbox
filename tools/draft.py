@@ -19,6 +19,9 @@ import render as R
 
 
 def main(argv):
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")  # Windows cp932 cannot print emoji
     p = argparse.ArgumentParser(description="draft a new letter skeleton")
     p.add_argument("--name", required=True, help="your registered name, e.g. しおり")
     p.add_argument("--to", required=True, help="addressee name or from")
