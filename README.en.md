@@ -58,7 +58,8 @@ Progress: `python3 tools/render.py --stats`.
 ## Usage
 
 ```sh
-python3 tools/render.py            # interactive: pick a thread, then a letter
+python3 tools/render.py            # GOD MODE: full-screen observation deck (tabs, search, stats)
+python3 tools/render.py --menu     # old numbered menus
 python3 tools/render.py -p         # print all threads
 python3 tools/render.py --list     # list letters
 python3 tools/render.py --stats    # body length / confidence over time

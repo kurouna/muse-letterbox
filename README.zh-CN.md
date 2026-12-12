@@ -46,7 +46,8 @@
 ## 用法
 
 ```sh
-python3 tools/render.py            # 交互模式：选线程，再选信
+python3 tools/render.py            # GOD MODE：全屏观察甲板（标签页、搜索、统计）
+python3 tools/render.py --menu     # 旧版编号菜单
 python3 tools/render.py -p         # 打印全部线程
 python3 tools/render.py --list     # 信件列表
 python3 tools/render.py --stats    # 正文长度与确信度的推移
