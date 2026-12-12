@@ -19,6 +19,9 @@ import render as R
 
 
 def main(argv):
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")  # Windows cp932 cannot print emoji
     if len(argv) < 2:
         print(__doc__)
         return 1
