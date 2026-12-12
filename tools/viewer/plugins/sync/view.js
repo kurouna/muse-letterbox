@@ -119,9 +119,13 @@ export default {
         }
         const after = await app.data.get('letters');
         const fresh = before ? after.letters.filter((l) => !known.has(l.key)) : [];
-        app.fresh.clear();
-        fresh.forEach((l) => app.fresh.add(l.key));
-        app.bus.emit('fresh:changed', app.fresh);
+        // Tell the views only when the set of new letters changes: a pull that
+        // brings no letters while none are lit leaves every view as it is.
+        if (fresh.length || app.fresh.size) {
+          app.fresh.clear();
+          fresh.forEach((l) => app.fresh.add(l.key));
+          await app.still(() => app.bus.emit('fresh:changed', app.fresh));
+        }
         const head = auto ? '自動更新: ' : '';
         app.toast(fresh.length ? `${head}新しい手紙 ${fresh.length} 通` : `${head}${r.message}`, {
           kind: 'ok',

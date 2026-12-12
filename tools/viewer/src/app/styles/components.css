@@ -26,7 +26,7 @@
 .page-head .sub { color: var(--muted); font-size: 13px; }
 
 /* ---------- select list */
-.select-list { flex: 1; overflow-y: auto; padding: 6px; outline: none; }
+.select-list { flex: 1; overflow-y: auto; padding: 6px; outline: none; overflow-anchor: none; /* select-list.js keeps the position itself */ }
 .select-list .row {
   position: relative;
   padding: 9px 10px 9px 12px;

@@ -8,6 +8,7 @@
 
 import { h, clear } from './dom.js';
 import { empty } from './components.js';
+import { isStill } from '../core/still.js';
 
 const CHUNK = 160;
 
@@ -77,11 +78,14 @@ export function selectList({ items = [], key, render, onSelect, selected = null,
     if (k === null || k === undefined) return;
     const idx = ensureRendered(k);
     if (idx < 0) return;
+    const same = k === sel;
     rows.get(sel)?.classList.remove('sel');
     sel = k;
     const row = rows.get(k);
     row?.classList.add('sel');
-    row?.scrollIntoView({ block: 'nearest' });
+    // a view re-selecting the same row after new data must not pull the list
+    // back to it; the user may have scrolled away to read something else
+    if (user || !same || !isStill()) row?.scrollIntoView({ block: 'nearest' });
     onSelect?.(list[idx], { user });
   }
 
@@ -101,10 +105,54 @@ export function selectList({ items = [], key, render, onSelect, selected = null,
     keys('PageUp', () => move(-10), { desc: '10件戻る', group: '一覧' });
   }
 
+  // When new data rebuilds the list (core/still.js), keep the row at the top
+  // of the viewport where it was: a letter arriving above it must not move it.
+  // A rebuild by the user (typing a filter) scrolls to the selection as before.
+  function anchor() {
+    if (!el.isConnected || el.scrollTop <= 0) return null;
+    const top = el.getBoundingClientRect().top;
+    for (const [k, row] of rows) {
+      const r = row.getBoundingClientRect();
+      if (r.bottom > top) return { k, offset: r.top - top };
+    }
+    return null;
+  }
+
+  let settle = 0;
+  function restore(a) {
+    cancelAnimationFrame(settle);
+    if (!a || ensureRendered(a.k) < 0) return;
+    const fix = () => {
+      const row = rows.get(a.k);
+      if (!row?.isConnected) return false;
+      const drift = row.getBoundingClientRect().top - el.getBoundingClientRect().top - a.offset;
+      if (Math.abs(drift) > 0.5) el.scrollTop += drift;
+      return true;
+    };
+    if (!fix()) return;
+    // Rows off screen start at an estimated height (content-visibility) and
+    // take their real one over the next frames; follow the anchor until then,
+    // unless the user scrolls meanwhile.
+    let expected = el.scrollTop;
+    const until = performance.now() + 700;
+    const step = () => {
+      if (Math.abs(el.scrollTop - expected) > 1 || !fix()) return;
+      expected = el.scrollTop;
+      if (performance.now() < until) settle = requestAnimationFrame(step);
+    };
+    settle = requestAnimationFrame(step);
+  }
+
   draw();
   return {
     el,
-    setItems(next, selectedKey = sel) { list = next; sel = selectedKey; draw(); },
+    setItems(next, selectedKey = sel) {
+      const a = isStill() ? anchor() : null;
+      list = next;
+      sel = selectedKey;
+      draw();
+      restore(a);
+    },
     select,
     move,
     selectedKey: () => sel,

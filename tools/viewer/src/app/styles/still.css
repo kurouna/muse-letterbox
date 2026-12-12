@@ -1,0 +1,10 @@
+/* Redraws caused by new data (core/still.js): no entrance animations, so an
+   update repaints in place instead of the whole screen sliding in again.
+   Only entrance animations are listed: spinners and pulses keep running. */
+[data-still] .letter, .letter[data-still],
+[data-still] .bar-fill, .bar-fill[data-still],
+[data-still] .col-bar, .col-bar[data-still],
+[data-still] .person-card, .person-card[data-still] { animation: none; }
+
+/* a letter that just arrived still glows once */
+[data-still] .letter.fresh, .letter.fresh[data-still] { animation: glow 2.4s var(--ease) 1; }

@@ -104,7 +104,8 @@ async function pull() {
     const diff = await git(['diff', '--name-status', `${before.stdout.trim()}..${after.stdout.trim()}`]);
     files = diff.stdout.trim().split('\n').filter(Boolean).map((line) => {
       const [st, ...rest] = line.split('\t');
-      return { status: st, path: rest[rest.length - 1] };
+      // a rename lists the old path too: both may matter to a data key
+      return { status: st, path: rest[rest.length - 1], paths: rest };
     });
   }
   return {

@@ -48,6 +48,7 @@ npm start
   - オフラインや認証エラーの fetch は静かに見送り、ステータスバーのツールチップに理由を出す
   - ステータスバー右の「自動更新 5分 · 12:34 確認」をクリックでオン／オフ。間隔（1 / 5 / 15 / 30 分）と「リモートを確認する」はコマンドパレットから
 - ファイルが変わったら（自分で編集した、別のターミナルで pull した）自動で読み直す。**Shift+F5** でディスクから読み直し
+- 更新で描き直すのは、中身が変わったデータを使う画面だけ。pull で変わったファイルに関係するデータだけを読み直し、読み直しても同じなら何もしない。描き直すときも登場アニメーションは流さず、スクロール位置と一覧の上端の行はそのまま
 
 ## キー操作
 
@@ -176,7 +177,9 @@ export default {
 };
 ```
 
-`app` に入っているもの: `ui`（UI キット）, `data.get/peek/watch`, `go(route, path, query)`, `href`, `router`, `bus`, `keys`, `palette`, `command`, `slots.add('topbar' | 'status-left' | 'status-right', el)`, `setBadge(n)`, `toast`, `fresh`（最後の pull で届いた手紙）, `hasData(key)`, `ui.tip(el, content)`（共通ツールチップ）, `hasRoute(route)`, `git`（`status/fetch/pull`）, `reveal(path)`, `openExternal(url)`。
+`app` に入っているもの: `ui`（UI キット）, `data.get/peek/watch`, `go(route, path, query)`, `href`, `router`, `bus`, `keys`, `palette`, `command`, `slots.add('topbar' | 'status-left' | 'status-right', el)`, `setBadge(n)`, `toast`, `fresh`（最後の pull で届いた手紙）, `hasData(key)`, `ui.tip(el, content)`（共通ツールチップ）, `hasRoute(route)`, `git`（`status/fetch/pull`。`pull` は変わったデータを読み直してから返る）, `still(fn)`（fn が差し込む要素の登場アニメーションを止める。ユーザー操作でない描き直し用）, `reveal(path)`, `openExternal(url)`。
+
+`ctx.watch` / `data.watch` の関数は、そのキーの中身が本当に変わったときだけ呼ばれる（同じ内容の読み直しでは呼ばれない）。データ更新による描き直しは自動で `still` の中で動く。
 
 コアのデータキー:
 

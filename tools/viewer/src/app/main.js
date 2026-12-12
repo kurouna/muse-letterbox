@@ -12,6 +12,7 @@ import { Keys, displayCombo } from './core/keys.js';
 import { Palette } from './core/palette.js';
 import { toast } from './core/toast.js';
 import { Host } from './core/host.js';
+import { still } from './core/still.js';
 
 const bridge = window.lb;
 
@@ -115,8 +116,19 @@ const app = {
   href: (route, path, query) => router.href(route, path, query),
   slots: { add: addSlot },
   command: (cmd) => palette.command(cmd),
-  git: { status: () => bridge.gitStatus(), fetch: () => bridge.gitFetch(), pull: () => bridge.gitPull() },
+  git: {
+    status: () => bridge.gitStatus(),
+    fetch: () => bridge.gitFetch(),
+    /** Resolves once the data the pull changed has been read again (views redrawn). */
+    pull: async () => {
+      const r = await bridge.gitPull();
+      if (r?.keys?.length) await store.changed({ keys: r.keys, reason: 'pull', files: r.paths || [] });
+      return r;
+    },
+  },
   reload: () => bridge.reload(),
+  /** Redraw without entrance animations (for updates the user did not start). */
+  still,
   openExternal: (url) => bridge.openExternal(url),
   reveal: (path) => bridge.reveal(path),
   info: () => bridge.info(),

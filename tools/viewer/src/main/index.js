@@ -144,19 +144,24 @@ function registerIpc() {
 
   ipcMain.handle('lb:git-pull', () => serial(async () => {
     watcher?.pause();
-    let reloadedAll = false;
+    let covered = null; // paths whose change this pull already delivered
     try {
       const result = await git.pull();
       if (result.ok && result.changed) {
-        const keys = hub.invalidateAll();
-        reloadedAll = true;
-        send('lb:changed', { keys, reason: 'pull', files: result.files.map((f) => f.path) });
+        // Only the data keys whose files the pull touched (and what reads
+        // them): a pull that brings one letter must not reload the gallery.
+        const paths = result.files.flatMap((f) => f.paths || [f.path]);
+        const keys = paths.length ? hub.invalidate(hub.keysForPaths(paths)) : hub.invalidateAll();
+        covered = new Set(paths);
+        // Returned with the result rather than sent as lb:changed: an event and
+        // an invoke reply may arrive in either order, and the caller must see
+        // the new data once the pull resolves (to tell which letters are new).
+        return { ...result, keys, paths };
       }
       return result;
     } finally {
-      // If the pull reloaded everything, changes seen meanwhile are covered;
-      // otherwise (failed / up to date) deliver them now.
-      watcher?.resume({ flush: !reloadedAll });
+      // Changes seen meanwhile are delivered now, minus the pull's own writes.
+      watcher?.resume({ ignore: covered });
     }
   }));
 

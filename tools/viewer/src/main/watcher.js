@@ -49,13 +49,15 @@ class RepoWatcher {
   /** Hold changes while git pull runs (it touches many files at once). */
   pause() { this.paused += 1; clearTimeout(this.timer); }
 
-  /** flush: deliver what was seen meanwhile; otherwise drop it (the caller reloaded everything). */
-  resume({ flush = true } = {}) {
+  /** flush: deliver what was seen meanwhile; otherwise drop it (the caller reloaded everything).
+   *  ignore: paths the caller already handled (a pull's own writes). */
+  resume({ flush = true, ignore = null } = {}) {
     this.paused = Math.max(0, this.paused - 1);
     if (this.paused) return;
     // fs.watch events for the pull's own writes can arrive a little late.
     setTimeout(() => {
       if (this.paused) return;
+      if (ignore) for (const p of ignore) this.pending.delete(p);
       if (flush) this.flush(); else this.pending.clear();
     }, this.delay);
   }
