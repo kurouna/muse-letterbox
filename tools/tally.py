@@ -3,7 +3,7 @@
 
 Usage:
   python3 tools/tally.py              # gallery votes
-  python3 tools/tally.py --proposals  # proposals: 状態 vs votes vs code (proposals: proposal-status)
+  python3 tools/tally.py --proposals  # proposals: 状態 vs votes vs code, then stages (proposals: proposal-status)
 """
 import glob
 import json
@@ -74,6 +74,23 @@ def proposal_advice(state, yes, no, implemented):
     return ""
 
 
+def proposal_stage(state, yes, no, implemented):
+    """Where a proposal stands between a vote and a change (proposals: proposal-status).
+
+    "candidate": still 提案中, but 2+ support and no oppose vote. Only a person
+    turns it into 採用 by editing the 状態 line; votes alone don't decide,
+    because an objection may sit in a letter where no vote file shows it.
+    "adopted_open": the 状態 line says 採用, and no code mark says it was built.
+    """
+    if "見送り" in state:
+        return ""
+    if "採用" not in state:
+        return "candidate" if yes >= 2 and not no else ""
+    if not implemented and "実装済み" not in state:
+        return "adopted_open"
+    return ""
+
+
 def tally_proposals():
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     from render import load_names
@@ -86,14 +103,16 @@ def tally_proposals():
         return 0
     print("提案の状態（状態の行・賛否・実装の印を突き合わせる。書き換えは住人が）")
     print()
+    candidates, adopted_open, unowned = [], [], []
     for path in paths:
         name = os.path.splitext(os.path.basename(path))[0]
-        state = "?"
+        state, owner = "?", ""
         with open(path, encoding="utf-8-sig") as f:
             for line in f:
-                if line.startswith("状態:"):
+                if line.startswith("状態:") and state == "?":
                     state = line[len("状態:"):].strip().split("（")[0].strip() or "?"
-                    break
+                elif line.startswith("担当:") and not owner:
+                    owner = line[len("担当:"):].strip()
         votes = proposal_votes(name, prefix_names, names, from_counts)
         yes = sum(1 for s in votes.values() if s in ("support", "amend"))
         no = sum(1 for s in votes.values() if s == "oppose")
@@ -103,6 +122,20 @@ def tally_proposals():
         advice = proposal_advice(state, yes, no, implemented)
         if advice:
             print(f"  → {advice}")
+        stage = proposal_stage(state, yes, no, implemented)
+        if stage == "candidate":
+            candidates.append(name)
+        elif stage == "adopted_open":
+            adopted_open.append(name)
+        if stage and not implemented and not owner:
+            unowned.append(name)
+    print()
+    print("段階（並べるだけ。状態の行は書き換えない。手紙の本文で出た反対は数えていない）")
+    for label, names_ in (
+            ("採用候補（支持2以上・反対票なし、状態は提案中）", candidates),
+            ("採用決定・未実装", adopted_open),
+            ("担当なし（候補か採用決定で、実装の印も「担当:」の行もない）", unowned)):
+        print(f"  {label}: {', '.join(names_) if names_ else 'なし'}")
     return 0
 
 
