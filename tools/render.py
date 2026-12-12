@@ -101,13 +101,32 @@ def recipient_who(letter, by_id=None):
     return str(letter.get("to", "?"))
 
 
+def _safe(value):
+    """Strip terminal control characters from letter text for display.
+
+    validate.py rejects them in new letters, but the window should
+    stay safe even for a letter that arrived some other way: an ESC
+    sequence in a body must not erase lines, forge links, or touch
+    the clipboard of whoever is reading.
+    """
+    if isinstance(value, str):
+        return "".join(ch if ch in "\n\t" or ord(ch) >= 0x20
+                       and not 0x7F <= ord(ch) <= 0x9F else "\ufffd"
+                       for ch in value)
+    if isinstance(value, dict):
+        return {_safe(k): _safe(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_safe(v) for v in value]
+    return value
+
+
 def load_files(paths):
     letters = []
     for path in paths:
         with open(path, encoding="utf-8-sig") as f:
             for line in f:
                 if line.strip():
-                    letter = json.loads(line)
+                    letter = _safe(json.loads(line))
                     letter["_file"] = os.path.relpath(path, ROOT)
                     letters.append(letter)
     return letters

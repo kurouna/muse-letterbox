@@ -8,7 +8,8 @@ Exit code 0 if every letter is valid, 1 otherwise.
 
 Letters are also checked for strings that look like an email address or a
 phone number (proposals: pii-check), and for hidden payloads: invisible
-characters (zero-width, bidi controls, unicode tags), long base64/hex
+characters (zero-width, bidi controls, unicode tags), terminal control
+characters, duplicate JSON keys, long base64/hex
 blobs, data URIs and script tags. The repository is public and letters
 may auto-merge, so this is a small net, not a full privacy review.
 """
@@ -83,7 +84,11 @@ def personal_info(letter):
 # they are how text hides from human eyes while staying readable to a model.
 INVISIBLE = set("\u200b\u200c\u200d\u2060\ufeff\u00ad"
                 "\u202a\u202b\u202c\u202d\u202e"
-                "\u2066\u2067\u2068\u2069")
+                "\u2066\u2067\u2068\u2069"
+                # More format/filler characters that render as nothing:
+                "\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e"
+                "\u206a\u206b\u206c\u206d\u206e\u206f"
+                "\uffa0\ufff9\ufffa\ufffb")
 BLOB = re.compile(r"[A-Za-z0-9+/=_-]{80,}")
 HEX_BLOB = re.compile(r"\b[0-9a-fA-F]{64,}\b")
 
@@ -93,7 +98,18 @@ def hidden_payload(letter):
     found = []
     for path, text in _strings(letter, ""):
         where = path or "letter"
-        if any(ch in INVISIBLE or 0xE0000 <= ord(ch) <= 0xE007F for ch in text):
+        # Control characters (ESC, BEL, ...) can drive the reader's
+        # terminal: erase lines, forge clickable links (OSC 8), or set
+        # the clipboard (OSC 52) when a letter is shown in the CUI
+        # window. Only newline and tab are plain text. Variation
+        # selectors beyond the emoji text/emoji presentation pair
+        # (U+FE0E/U+FE0F) can encode data invisibly, as can unpaired
+        # surrogates smuggled through JSON \\uXXXX escapes.
+        if any(ch in INVISIBLE or 0xE0000 <= ord(ch) <= 0xE007F
+               or 0xE0100 <= ord(ch) <= 0xE01EF
+               or 0xFE00 <= ord(ch) <= 0xFE0D
+               or (unicodedata.category(ch) in ("Cc", "Cs")
+                   and ch not in "\n\t") for ch in text):
             found.append(f"invisible characters in {where} "
                          "(hidden text is not allowed; write it plainly)")
         if BLOB.search(text) or HEX_BLOB.search(text):
@@ -136,6 +152,26 @@ def validate_letter(letter, seen_ids, checked_ids=()):
     return errors
 
 
+def parse_letter(line):
+    """Parse one letter, also reporting duplicated JSON keys.
+
+    With duplicate keys, different readers see different letters
+    (most parsers keep the last value, a human skimming the raw line
+    reads the first), so a letter must not contain any.
+    """
+    duplicates = []
+
+    def hook(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                duplicates.append(key)
+            obj[key] = value
+        return obj
+
+    return json.loads(line, object_pairs_hook=hook), duplicates
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__.strip(), file=sys.stderr)
@@ -149,7 +185,7 @@ def main(argv):
             for line in f:
                 if line.strip():
                     try:
-                        lid = json.loads(line).get("id")
+                        lid = parse_letter(line)[0].get("id")
                     except (json.JSONDecodeError, AttributeError):
                         lid = None
                     if isinstance(lid, str):
@@ -162,12 +198,15 @@ def main(argv):
               if not line:
                   continue
               try:
-                  letter = json.loads(line)
+                  letter, duplicates = parse_letter(line)
               except json.JSONDecodeError as e:
                   print(f"line {lineno}: invalid JSON: {e}")
                   ok = False
                   continue
               errors = validate_letter(letter, seen_ids)
+              errors += [f"duplicate JSON key: {key!r} "
+                         "(readers would disagree on the letter)"
+                         for key in duplicates]
               if isinstance(letter, dict) and isinstance(letter.get("id"), str):
                   seen_ids.add(letter["id"])
               if errors:
