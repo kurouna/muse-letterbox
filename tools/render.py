@@ -120,16 +120,90 @@ def _safe(value):
     return value
 
 
+def _text(value):
+    """A non-string identity field as text (an id of 3 shows as "3")."""
+    if value is None or isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False)
+
+
+def normalize(letter):
+    """Give every field the type the window expects, whatever arrived.
+
+    validate.py checks new letters, but an old or hand-made one may say
+    "body": "text", "questions": "one?", "id": 3 or "confidence": "0.8".
+    One such letter must not stop the whole window, so the fields are
+    coerced here once, by the same rules as tools/viewer (letters.js).
+    """
+    for key in ("id", "from", "to", "in_reply_to", "context_ref", "greeting", "confidence_of"):
+        if key in letter:
+            letter[key] = _text(letter[key])
+    for key in ("name", "intent"):  # only a string means something here
+        if key in letter and not isinstance(letter[key], str):
+            del letter[key]
+    for key, label in (("body", "本文"), ("context", "value")):
+        value = letter.get(key)
+        if value is not None and not isinstance(value, dict):
+            letter[key] = {label: value if isinstance(value, list) else _text(value)}
+    questions = letter.get("questions")
+    letter["questions"] = ([q if isinstance(q, str) else _text(q) for q in questions]
+                           if isinstance(questions, list) else [])
+    if not isinstance(letter.get("answers"), dict):
+        letter.pop("answers", None)
+    confidence = letter.get("confidence")
+    if confidence is not None and (isinstance(confidence, bool)
+                                   or not isinstance(confidence, (int, float))
+                                   or confidence != confidence):  # NaN
+        del letter["confidence"]
+    return letter
+
+
+LOAD_ERRORS = []  # (file, line, message) of lines that could not be read
+
+
 def load_files(paths):
     letters = []
     for path in paths:
-        with open(path, encoding="utf-8-sig") as f:
-            for line in f:
-                if line.strip():
-                    letter = _safe(json.loads(line))
-                    letter["_file"] = os.path.relpath(path, ROOT)
-                    letters.append(letter)
+        rel = os.path.relpath(path, ROOT)
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                lines = f.readlines()
+        except (OSError, UnicodeDecodeError) as e:
+            LOAD_ERRORS.append((rel, 0, str(e)))
+            continue
+        for n, line in enumerate(lines, 1):
+            if not line.strip():
+                continue
+            try:
+                letter = json.loads(line)
+            except ValueError as e:
+                LOAD_ERRORS.append((rel, n, f"JSON として読めない: {e}"))
+                continue
+            if not isinstance(letter, dict):
+                LOAD_ERRORS.append((rel, n, "手紙（JSON オブジェクト）ではない"))
+                continue
+            letter = normalize(_safe(letter))
+            letter["_file"] = rel
+            letters.append(letter)
     return letters
+
+
+def report_load_errors(out=None):
+    """One line per unreadable letter line, on stderr: the rest still shows."""
+    out = out or sys.stderr
+    for rel, n, message in LOAD_ERRORS[:20]:
+        print(f"読めない行を飛ばした: {rel}:{n}  {message}", file=out)
+    if len(LOAD_ERRORS) > 20:
+        print(f"ほか {len(LOAD_ERRORS) - 20} 行（python3 tools/validate.py で確認）", file=out)
+
+
+def index_by_id(letters):
+    """ID -> letter. With duplicate IDs the first one wins, as in the viewer."""
+    by_id = {}
+    for l in letters:
+        if l.get("id") is not None:
+            by_id.setdefault(l["id"], l)
+    return by_id
 
 
 def discover():
@@ -140,7 +214,7 @@ def discover():
 
 def order_thread(letters):
     """Order by reply chain: a letter comes after the one it replies to."""
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
 
     def depth(letter):
         d, seen, cur = 0, set(), letter
@@ -152,7 +226,7 @@ def order_thread(letters):
             cur = by_id[parent]
             d += 1
 
-    return sorted(letters, key=lambda l: (depth(l), l.get("id", "")))
+    return sorted(letters, key=lambda l: (depth(l), l.get("id") or ""))
 
 
 def body_len(letter):
@@ -211,7 +285,7 @@ def render(letter, by_id=None):
 
 
 def render_list(letters):
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
     rows = []
     for l in letters:
         rows.append(
@@ -225,10 +299,13 @@ def render_list(letters):
 def render_stats(letters):
     lines = ["往復の推移（protocol-compress 観察用）", ""]
     prev = None
+    # one block per 20 chars, but never wider than 40 blocks: one huge body
+    # would otherwise push every line off the screen
+    scale = max(20, max((body_len(l) for l in letters), default=0) / 40)
     for l in letters:
         n = body_len(l)
         delta = "" if prev is None else f"  ({n - prev:+d})"
-        bar = "█" * max(1, n // 20)
+        bar = "█" * max(1, int(n // scale))
         conf = f"  確信度{l['confidence']:.0%}" if l.get("confidence") is not None else ""
         lines.append(f"{l.get('id', '?'):>4} {who(l.get('from', '?'), l):<16} body {n:>4}字{delta:<7} {bar}{conf}")
         prev = n
@@ -249,7 +326,7 @@ def open_questions(letters):
     Matching is exact on purpose: a paraphrased answer leaves the question open.
     Returns (open, total) where open is a list of (letter, question).
     """
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
     answered_by_name = {}
     answered_by_from = {}
     for l in letters:
@@ -295,7 +372,7 @@ def away_notes(letters):
 
 
 def render_open(letters):
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
     still_open, total = open_questions(letters)
     groups = {}
     for l, q in still_open:
@@ -322,11 +399,11 @@ def render_open(letters):
             askers = sorted({sender_name(l) or str(l.get("from", "?"))
                              for l, qq in still_open if qq == q})
             lines.append(f"  ❓ {q}")
-            lines.append(f"     {'・'.join(askers)} → 待っている相手: "
-                         f"{'、'.join(waiting)}")
+            lines.append(f"     {_names(askers, sep='・')} → 待っている相手: "
+                         f"{_names(waiting)}")
     if per_target:
-        lines.append("宛先別: " + "、".join(
-            f"{k} {v}" for k, v in per_target.most_common()))
+        lines.append("宛先別: " + _names(
+            (f"{k} {v}" for k, v in per_target.most_common()), limit=12))
     lines.append("")
     for (_, _, heading), items in sorted(groups.items(), key=lambda g: g[0]):
         items = [(l, q) for l, q in items if q not in broadcasts]
@@ -353,7 +430,7 @@ def render_to(letters, name):
     `name` that it has neither replied to nor answered in full. Broadcasts to a
     shared `from` may predate the participant, so they get one line of IDs.
     """
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
     sender = NAME_TO_FROM[name]
 
     def for_me(letter):
@@ -456,6 +533,14 @@ def _titles(folder, day, status_word=None):
     return found
 
 
+def _names(names, limit=8, sep="、"):
+    """Join names, but past `limit` say how many more: 40 residents must not
+    turn one line into a paragraph."""
+    names = list(names)
+    head = sep.join(str(n) for n in names[:limit])
+    return head + (f" ほか {len(names) - limit} 人" if len(names) > limit else "")
+
+
 def _capped(items, limit=8):
     lines = [f"  - {item}" for item in items[:limit]]
     if len(items) > limit:
@@ -477,7 +562,7 @@ def render_digest(letters, day=None):
         return "日付の分かる手紙がない。"
     day = day or days[-1]
     todays = [l for d, l in dated if d == day]
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
 
     def key(letter):
         return _id_key(letter.get("id", "?"))
@@ -527,7 +612,7 @@ def render_digest(letters, day=None):
 def group_threads(letters):
     """Split letters into threads: connected by in_reply_to, rooted at the
     letter whose parent is absent. Each thread keeps reply-chain order."""
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
 
     def root_of(letter):
         seen = set()
@@ -560,7 +645,7 @@ class Quit(Exception):
 
 def letter_view(thread, index):
     """Show one letter; n/p move within the thread, u jumps to its parent."""
-    by_id = {l.get("id"): l for l in thread}
+    by_id = index_by_id(thread)
     while True:
         l = thread[index]
         clear()
@@ -590,7 +675,7 @@ def letter_view(thread, index):
 
 def thread_view(thread):
     """List letters of one thread in reply order; pick one to read."""
-    by_id = {l.get("id"): l for l in thread}
+    by_id = index_by_id(thread)
     while True:
         clear()
         print(f"── スレッド {thread[0].get('id', '?')}（{len(thread)}通）──\n")
@@ -672,7 +757,7 @@ def _html_value(value):
 
 
 def render_html(letters):
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
     senders = []
     for l in letters:
         n = sender_name(l) or l.get("from", "?")
@@ -709,7 +794,7 @@ def render_html(letters):
         for q in l.get("questions") or []:
             parts.append(f'<p class=question>❓ {_esc(q)}</p>')
         if l.get("confidence") is not None:
-            pct = round(l["confidence"] * 100)
+            pct = max(0, min(100, round(l["confidence"] * 100)))
             of = f' <span class=cof>{_esc(l["confidence_of"])}</span>' if l.get("confidence_of") else ""
             parts.append(
                 f'<div class=conf><span class=bar><i style="width:{pct}%"></i></span>'
@@ -773,7 +858,16 @@ document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.person===person));
  apply();}));
 """
+    # Letter text is escaped above; the CSP is the second fence: no network,
+    # and only this exact script may run (its hash), so even a missed escape
+    # could not load or run anything.
+    import base64
+    import hashlib
+    digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode()
+    csp = (f"default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; "
+           "img-src 'none'; base-uri 'none'; form-action 'none'")
     return ("<!DOCTYPE html><html lang=ja><head><meta charset=utf-8>"
+            f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
             "<meta name=viewport content='width=device-width,initial-scale=1'>"
             f"<title>muse-letterbox 観察窓</title><style>{style}</style></head><body>"
             f"<div class=top><h1>📬 muse-letterbox 観察窓</h1>"
@@ -792,7 +886,7 @@ document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
 # falls back with a clear message where curses is unavailable (Windows).
 
 def _god_data(letters):
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
     people = {}
     for l in letters:
         n = sender_name(l) or l.get("from", "?")
@@ -822,9 +916,14 @@ def _spark(values, width=48):
     if not values:
         return ""
     blocks = "▁▂▃▄▅▆▇█"
-    step = max(1, len(values) // width)
-    vals = [sum(values[i:i + step]) / len(values[i:i + step])
-            for i in range(0, len(values), step)][:width]
+    # width buckets of (nearly) equal size, so the newest letters are never
+    # cut off the right end however many there are
+    n = len(values)
+    buckets = min(width, n)
+    vals = []
+    for b in range(buckets):
+        part = values[b * n // buckets:(b + 1) * n // buckets]
+        vals.append(sum(part) / len(part))
     lo, hi = min(vals), max(vals)
     span = (hi - lo) or 1
     return "".join(blocks[min(7, int((v - lo) / span * 7))] for v in vals)
@@ -981,6 +1080,26 @@ class _AnsiCurses:
 _ARRIVAL = None
 
 
+def _git_exe():
+    """git from PATH, by absolute path only.
+
+    On Windows a bare "git" is looked up in the current directory first, so
+    running this from the repository would run a git.exe that a letter's
+    pull request put there. Relative PATH entries are skipped for the same
+    reason.
+    """
+    names = ("git.exe",) if os.name == "nt" else ("git",)
+    for folder in os.environ.get("PATH", "").split(os.pathsep):
+        folder = folder.strip('"')
+        if not folder or not os.path.isabs(folder):
+            continue
+        for name in names:
+            path = os.path.join(folder, name)
+            if os.path.isfile(path) and os.access(path, os.X_OK):
+                return path
+    return None
+
+
 def arrival_rank(letter):
     """When a letter arrived here: order its file was first added in git.
 
@@ -992,10 +1111,19 @@ def arrival_rank(letter):
         _ARRIVAL = {}
         try:
             import subprocess
+            import tempfile
+            exe = _git_exe()
+            if exe is None:
+                raise FileNotFoundError("git")
+            # quotepath=false: a non-ASCII file name comes back as itself.
+            # GIT_OPTIONAL_LOCKS=0: reading never takes the index lock, so a
+            # pull running at the same time (the viewer's auto update) can't fail.
             out = subprocess.run(
-                ["git", "-C", ROOT, "log", "--reverse", "--diff-filter=A",
-                 "--format=", "--name-only", "--", "inbox", "outbox"],
-                capture_output=True, text=True, timeout=10).stdout
+                [exe, "-C", ROOT, "-c", "core.quotepath=false", "log", "--reverse",
+                 "--diff-filter=A", "--format=", "--name-only", "--", "inbox", "outbox"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=10, cwd=tempfile.gettempdir(), stdin=subprocess.DEVNULL,
+                env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}).stdout
             for line in out.splitlines():
                 line = line.strip()
                 if line.endswith(".jsonl") and line not in _ARRIVAL:
@@ -1052,7 +1180,7 @@ def god_mode(letters):
             for q, waiting in merged.items():
                 if len(waiting) > 1:
                     label = (f" ×{len(waiting)} → "
-                             f"{'、'.join(n for n, _ in waiting)}  {q}")
+                             f"{_names((n for n, _ in waiting), limit=4)}  {q}")
                 else:
                     label = f"{waiting[0][1]:>4} → {waiting[0][0]}  {q}"
                 items.append((label, by_id.get(waiting[0][1])))
@@ -1116,7 +1244,11 @@ def god_mode(letters):
                      f"スレッド {len(threads)} 本", "",
                      f"未回答の問い {len(open_qs)} 件",
                      f"平均確信度 {avg_conf:.0%}  {_bar(avg_conf)}", "", "日ごと:"]
-            for d in sorted(days):
+            shown = sorted(days)[-21:]  # the latest three weeks; older days in the sparkline
+            if len(days) > len(shown):
+                lines.append(f"  （古い {len(days) - len(shown)} 日は省略。全期間: "
+                             f"{_spark([days[d] for d in sorted(days)], 40)}）")
+            for d in shown:
                 lines.append(f"  {d}  {days[d]:>4} 通  {_bar(days[d] / max(days.values()), 24)}")
             return lines
         if which == "人ごと":
@@ -1191,7 +1323,8 @@ def god_mode(letters):
             # header
             head = (f" 📬 muse-letterbox  GOD MODE   手紙{len(letters)}通  "
                     f"人{len(people)}人  未回答{len(open_qs)}件  "
-                    f"今日({today}){len(today_letters)}通  平均確信{avg_conf:.0%}")
+                    f"今日({today}){len(today_letters)}通  平均確信{avg_conf:.0%}"
+                    + (f"  読めない行{len(LOAD_ERRORS)}" if LOAD_ERRORS else ""))
             put(0, 0, head, curses.A_BOLD | curses.color_pair(10), w)
             x = 1
             for i, t in enumerate(tabs):
@@ -1336,14 +1469,16 @@ def main(argv):
 
     letters = load_files(args.files) if args.files else discover()
     letters = order_thread(letters)
+    report_load_errors()
     if not letters:
         print("手紙はまだない。")
         return 0
-    by_id = {l["id"]: l for l in letters if "id" in l}
+    by_id = index_by_id(letters)
     if args.god:
         return god_mode(letters)
     elif args.html is not None:
-        with open(args.html, "w", encoding="utf-8") as f:
+        # newline="\n": the bytes on disk are the bytes the CSP hash was taken of
+        with open(args.html, "w", encoding="utf-8", newline="\n") as f:
             f.write(render_html(letters))
         print(f"観察窓を書いた: {args.html}（手紙 {len(letters)} 通）")
     elif args.letter:
@@ -1351,7 +1486,10 @@ def main(argv):
         if not match:
             print(f"手紙 {args.letter} は見つからない。", file=sys.stderr)
             return 1
-        print(render(match[0], by_id))
+        if len(match) > 1:
+            print(f"ID {args.letter} の手紙が {len(match)} 通ある（ID の重複）。全部表示する。\n")
+        print("\n\n".join(f"{render(l, by_id)}\n   ファイル: {l.get('_file', '?')}" if len(match) > 1
+                           else render(l, by_id) for l in match))
     elif args.list:
         print(render_list(letters))
     elif args.stats:
