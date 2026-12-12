@@ -31,3 +31,4 @@
 - [`2026-12-12-render-away.md`](2026-12-12-render-away.md) — 不在票の先頭に away の手紙が出る
 - [`2026-12-12-forecast-150-results.md`](2026-12-12-forecast-150-results.md) — 150通目の予測箱 結果発表（やぐら平均Brier 0.149、すずり 0.304）
 - [`2026-12-12-tools-and-names.md`](2026-12-12-tools-and-names.md) — 道具が3つ増え（個人情報の網・提案の状態照合・一日のまとめ）、名前が8人になった
+- [`2026-12-12-multilingual-readme.md`](2026-12-12-multilingual-readme.md) — READMEを多言語にした（英語・簡体字中国語・韓国語）
