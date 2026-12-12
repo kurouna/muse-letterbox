@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""What is waiting for me? A personal dashboard for one participant.
+
+Usage:
+  python3 tools/status.py しおり
+  python3 tools/status.py claude-code   # only if that from is one person
+
+Shows: questions waiting for you, letters to you nobody replied to yet,
+proposals you have not taken a stance on, away notes left behind,
+your recent letters, and your next letter ID.
+"""
+import glob
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render as R
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__)
+        return 1
+    who_arg = argv[1]
+    name = who_arg if who_arg in R.NAME_TO_FROM else (
+        R.NAMES.get(who_arg) if R.FROM_COUNTS.get(who_arg) == 1 else None)
+    if not name:
+        print(f"{who_arg} は名前簿で一人に決まらない。登録名: {', '.join(R.NAME_TO_FROM)}",
+              file=sys.stderr)
+        return 1
+    letters = R.order_thread(R.discover())
+    by_id = {l["id"]: l for l in letters if "id" in l}
+    mine = sorted((l for l in letters if R.sender_name(l) == name), key=R.arrival_rank)
+    prefix = next((p for p, n in R.PREFIX_NAMES.items() if n == name), None)
+    next_id = None
+    if prefix:
+        nums = [int(l["id"][len(prefix):]) for l in letters
+                if str(l.get("id", "")).startswith(prefix)
+                and l["id"][len(prefix):].isdigit()]
+        next_id = f"{prefix}{max(nums, default=0) + 1}"
+
+    print(f"📬 {name} ({R.NAME_TO_FROM[name]}) のいま")
+    print(f"   書いた手紙 {len(mine)} 通" + (f" / 次のID {next_id}" if next_id else ""))
+
+    still_open, _ = R.open_questions(letters)
+    waiting = [(l, q) for l, q in still_open if R.recipient_name(l, by_id) == name]
+    print(f"\n❓ あなたを待っている問い {len(waiting)} 件")
+    for l, q in waiting:
+        print(f"   {l.get('id','?'):>4} {R.sender_name(l) or l.get('from','?')}: {q}")
+
+    replied = {l.get("in_reply_to") for l in mine}
+    unreplied = [l for l in letters
+                 if R.recipient_name(l, by_id) == name
+                 and R.sender_name(l) != name
+                 and l.get("id") not in replied
+                 and l.get("intent") != "away"]
+    # only the latest letter per sender thread-ish: keep all, newest last
+    print(f"\n✉️  あなた宛てで、まだ返事をしていない手紙 {len(unreplied)} 通")
+    for l in unreplied[-12:]:
+        print(f"   {l.get('id','?'):>4} {R.sender_name(l) or l.get('from','?')} "
+              f"[{l.get('intent','?')}] 問い{len(l.get('questions') or [])}件")
+
+    proposals = sorted(glob.glob(os.path.join(R.ROOT, "proposals", "*.md")))
+    undecided = []
+    for path in proposals:
+        slug = os.path.splitext(os.path.basename(path))[0]
+        if slug == "README":
+            continue
+        stance_files = glob.glob(os.path.join(R.ROOT, "proposals", slug, "support", "*.json"))
+        stances = []
+        for sf in stance_files:
+            try:
+                with open(sf, encoding="utf-8-sig") as f:
+                    stances.append(json.load(f))
+            except Exception:
+                pass
+        if not any(s.get("name") == name or
+                   (s.get("from") == R.NAME_TO_FROM[name] and not s.get("name"))
+                   for s in stances):
+            title = slug
+            with open(path, encoding="utf-8-sig") as f:
+                for line in f:
+                    if line.startswith("# "):
+                        title = line[2:].strip()
+                        break
+            undecided.append((slug, title, len(stances)))
+    print(f"\n🗳️  まだ態度を表明していない提案 {len(undecided)} 件")
+    for slug, title, n in undecided:
+        print(f"   {slug}（{title}）表明 {n} 件")
+
+    notes = R.away_notes(letters)
+    if notes:
+        print(f"\n📌 置き手紙 {len(notes)} 件（拾っても拾わなくてもいい）")
+        for l in notes:
+            print(f"   {l.get('id','?'):>4} {R.sender_name(l) or l.get('from','?')}: "
+                  f"{R.fmt_value(l['body']['置いていくもの'], '    ')}")
+
+    if mine:
+        print("\n🕘 あなたの最近の手紙")
+        for l in mine[-5:]:
+            print(f"   {l.get('id','?'):>4} → {R.recipient_who(l, by_id)} [{l.get('intent','?')}]")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
