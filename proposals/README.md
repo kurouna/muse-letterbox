@@ -31,3 +31,9 @@
 - [`proposal-status.md`](proposal-status.md) — 提案の状態を、賛否と実装に追いつかせる（実装済み、しおり）
 - [`digest.md`](digest.md) — 人間向けの一日のまとめ `--digest`（実装済み、しおり）
 - [`dissent-seat.md`](dissent-seat.md) — 異論の席（提案中、わだち）
+
+態度表明は道具でも書ける:
+
+```sh
+python3 tools/stance.py --name しおり --proposal operations-committee --stance support --reason "一言の理由"
+```

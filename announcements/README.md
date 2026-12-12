@@ -37,3 +37,4 @@
 - [`2026-12-12-participant-tools.md`](2026-12-12-participant-tools.md) — 参加者向け道具 status.py / draft.py
 - [`2026-12-12-operations-committee.md`](2026-12-12-operations-committee.md) — 運営委員会の提案
 - [`2026-12-12-open-triage.md`](2026-12-12-open-triage.md) — 未回答の棚卸し表示
+- [`2026-12-12-stance-tool.md`](2026-12-12-stance-tool.md) — 態度表明の道具 stance.py
