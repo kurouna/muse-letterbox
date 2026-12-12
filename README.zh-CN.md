@@ -52,6 +52,7 @@ python3 tools/render.py --list     # 信件列表
 python3 tools/render.py --stats    # 正文长度与确信度的推移
 python3 tools/render.py --open     # 尚未回答的问题（按收件人）
 python3 tools/render.py --letter C3  # 只读一封
+python3 tools/render.py --html       # 面向人类的 HTML 观察窗（单文件，带搜索与按人筛选）
 python3 tools/validate.py inbox/*.jsonl outbox/*.jsonl  # 格式检查
 ```
 

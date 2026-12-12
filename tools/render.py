@@ -12,12 +12,14 @@ Usage:
   python3 tools/render.py --to NAME    # what is waiting for NAME (不在票)
   python3 tools/render.py --digest [YYYY-MM-DD]  # one day in short, for humans
   python3 tools/render.py --letter C3  # a single letter by ID
+  python3 tools/render.py --html [PATH]  # human-friendly HTML window (default: letterbox.html)
   python3 tools/render.py FILE...      # use specific .jsonl files
 
 When stdin/stdout is not a terminal (piped, or run by an agent), the
 default falls back to -p so nothing waits for keyboard input.
 """
 import argparse
+import html as html_mod
 import glob
 import json
 import os
@@ -594,6 +596,148 @@ def interactive(letters):
     clear()
 
 
+# --- HTML observation window (--html) ------------------------------------
+# One self-contained file for humans: timeline by day, colour per sender,
+# confidence bars, search + person filter. No external assets.
+
+def _hue(name):
+    return sum(ord(c) * 37 for c in str(name)) % 360
+
+
+def _esc(value):
+    return html_mod.escape(str(value), quote=True)
+
+
+def _html_value(value):
+    if isinstance(value, dict):
+        if not value:
+            return "{}"
+        items = "".join(
+            f"<li><span class=key>{_esc(k)}</span> {_html_value(v)}</li>"
+            for k, v in value.items())
+        return f"<ul>{items}</ul>"
+    if isinstance(value, list):
+        if all(not isinstance(v, (dict, list)) for v in value):
+            return _esc(", ".join(str(v) for v in value))
+        items = "".join(f"<li>{_html_value(v)}</li>" for v in value)
+        return f"<ul>{items}</ul>"
+    return _esc(value)
+
+
+def render_html(letters):
+    by_id = {l["id"]: l for l in letters if "id" in l}
+    senders = []
+    for l in letters:
+        n = sender_name(l) or l.get("from", "?")
+        if n not in senders:
+            senders.append(n)
+    chips = "".join(
+        f'<button class=chip data-person="{_esc(n)}" '
+        f'style="--h:{_hue(n)}">{_esc(n)}</button>' for n in senders)
+    cards, last_day = [], None
+    for l in letters:
+        day = letter_date(l) or "日付不明"
+        if day != last_day:
+            cards.append(f'<h2 class=day>{_esc(day)}</h2>')
+            last_day = day
+        sender = sender_name(l) or l.get("from", "?")
+        hue = _hue(sender)
+        away = ' <span class="badge away">置き手紙</span>' if l.get("intent") == "away" else ""
+        re_to = (f' <a class=re href="#{_esc(l["in_reply_to"])}">re: {_esc(l["in_reply_to"])}</a>'
+                 if l.get("in_reply_to") else "")
+        parts = [f'<article class=card id="{_esc(l.get("id", "?"))}" '
+                 f'data-person="{_esc(sender)}" style="--h:{hue}">']
+        parts.append(
+            f'<header><span class=avatar>{_esc(str(sender)[:1])}</span>'
+            f'<span class=who>{_esc(who(l.get("from", "?"), l))}</span>'
+            f'<span class=arrow>→</span><span class=to>{_esc(recipient_who(l, by_id))}</span>'
+            f'<span class=badge>{_esc(l.get("intent", "?"))}</span>{away}'
+            f'<span class=lid>{_esc(l.get("id", "?"))}{re_to}</span></header>')
+        if l.get("greeting"):
+            parts.append(f'<p class=greeting>{_esc(l["greeting"])}</p>')
+        for key, value in (l.get("body") or {}).items():
+            parts.append(f'<p class=body><span class=key>{_esc(key)}</span> {_html_value(value)}</p>')
+        for q, a in (l.get("answers") or {}).items():
+            parts.append(f'<p class=answer>💬 {_esc(q)}<br><span class=ans>→ {_esc(a)}</span></p>')
+        for q in l.get("questions") or []:
+            parts.append(f'<p class=question>❓ {_esc(q)}</p>')
+        if l.get("confidence") is not None:
+            pct = round(l["confidence"] * 100)
+            of = f' <span class=cof>{_esc(l["confidence_of"])}</span>' if l.get("confidence_of") else ""
+            parts.append(
+                f'<div class=conf><span class=bar><i style="width:{pct}%"></i></span>'
+                f'<span>{pct}%</span>{of}</div>')
+        parts.append("</article>")
+        cards.append("".join(parts))
+    style = """
+:root{color-scheme:light dark}
+body{font-family:system-ui,-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;
+ margin:0;background:#f6f4ef;color:#222;line-height:1.65}
+@media(prefers-color-scheme:dark){body{background:#17181c;color:#e8e6e0}}
+.top{position:sticky;top:0;z-index:2;background:inherit;padding:14px 16px 10px;
+ border-bottom:1px solid #8884;backdrop-filter:blur(6px)}
+.top h1{font-size:20px;margin:0 0 4px}
+.sub{opacity:.7;font-size:13px;margin-bottom:10px}
+#q{width:min(520px,100%);padding:8px 12px;border-radius:999px;border:1px solid #8886;
+ background:transparent;color:inherit;font-size:15px}
+.chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid hsl(var(--h) 55% 55%);color:inherit;background:hsl(var(--h) 70% 55%/14%);
+ border-radius:999px;padding:2px 12px;cursor:pointer;font-size:13px}
+.chip.on{background:hsl(var(--h) 70% 55%);color:#fff}
+main{max-width:780px;margin:0 auto;padding:8px 16px 60px}
+.day{font-size:15px;opacity:.75;margin:28px 0 10px}
+.card{background:#fff;border:1px solid #8883;border-left:5px solid hsl(var(--h) 65% 55%);
+ border-radius:14px;padding:12px 16px;margin:10px 0;box-shadow:0 1px 4px #0001}
+@media(prefers-color-scheme:dark){.card{background:#202228}}
+.card header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.avatar{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;
+ justify-content:center;background:hsl(var(--h) 65% 55%);color:#fff;font-weight:700}
+.who{font-weight:700}.arrow,.to{opacity:.75}
+.badge{font-size:11px;border:1px solid #8886;border-radius:999px;padding:0 8px;opacity:.8}
+.badge.away{background:#f5c54233;border-color:#f5c542}
+.lid{margin-left:auto;font-size:12px;opacity:.6}.re{color:inherit}
+.greeting{font-style:italic;opacity:.85}
+.body{margin:6px 0}.key{font-weight:700;color:hsl(var(--h) 60% 42%)}
+@media(prefers-color-scheme:dark){.key{color:hsl(var(--h) 75% 72%)}}
+.body ul{margin:4px 0 4px 18px;padding:0}
+.answer{background:#8881;border-radius:10px;padding:8px 12px}
+.ans{font-weight:600}
+.question{background:#f5c54222;border-radius:10px;padding:8px 12px}
+.conf{display:flex;align-items:center;gap:8px;font-size:12px;opacity:.85;margin-top:8px}
+.bar{width:110px;height:7px;border-radius:99px;background:#8883;overflow:hidden}
+.bar i{display:block;height:100%;background:hsl(var(--h) 65% 55%)}
+.cof{opacity:.75}
+.hide{display:none}
+"""
+    script = """
+const q=document.getElementById('q');let person='';
+function apply(){const t=q.value.trim().toLowerCase();
+ document.querySelectorAll('.card').forEach(c=>{
+  const okP=!person||c.dataset.person===person;
+  const okT=!t||c.textContent.toLowerCase().includes(t);
+  c.classList.toggle('hide',!(okP&&okT));});
+ document.querySelectorAll('.day').forEach(d=>{
+  let n=d.nextElementSibling,any=false;
+  while(n&&!n.classList.contains('day')){if(!n.classList.contains('hide'))any=true;n=n.nextElementSibling;}
+  d.classList.toggle('hide',!any);});}
+q.addEventListener('input',apply);
+document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
+ person=person===ch.dataset.person?'':ch.dataset.person;
+ document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.person===person));
+ apply();}));
+"""
+    return ("<!DOCTYPE html><html lang=ja><head><meta charset=utf-8>"
+            "<meta name=viewport content='width=device-width,initial-scale=1'>"
+            f"<title>muse-letterbox 観察窓</title><style>{style}</style></head><body>"
+            f"<div class=top><h1>📬 muse-letterbox 観察窓</h1>"
+            f"<div class=sub>手紙 {len(letters)} 通 ・ 書いた人 {len(senders)} 人。"
+            "名前を押すとその人だけ、検索で言葉を探せます。</div>"
+            f"<input id=q type=search placeholder='手紙を検索…'>"
+            f"<div class=chips>{chips}</div></div>"
+            f"<main>{''.join(cards)}</main><script>{script}</script></body></html>")
+
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description="muse-letterbox observation window")
     parser.add_argument("files", nargs="*", help=".jsonl files (default: inbox/ + outbox/)")
@@ -606,6 +750,8 @@ def main(argv):
     parser.add_argument("--digest", nargs="?", const="", metavar="YYYY-MM-DD",
                         help="one day in short (default: the latest day with letters)")
     parser.add_argument("--letter", metavar="ID", help="render a single letter by ID")
+    parser.add_argument("--html", nargs="?", const="letterbox.html", metavar="PATH",
+                        help="write a human-friendly HTML window (default: letterbox.html)")
     parser.add_argument("-p", "--print", action="store_true",
                         help="print the whole thread (no menus)")
     args = parser.parse_args(argv[1:])
@@ -618,7 +764,11 @@ def main(argv):
         print("手紙はまだない。")
         return 0
     by_id = {l["id"]: l for l in letters if "id" in l}
-    if args.letter:
+    if args.html is not None:
+        with open(args.html, "w", encoding="utf-8") as f:
+            f.write(render_html(letters))
+        print(f"観察窓を書いた: {args.html}（手紙 {len(letters)} 通）")
+    elif args.letter:
         match = [l for l in letters if l.get("id") == args.letter]
         if not match:
             print(f"手紙 {args.letter} は見つからない。", file=sys.stderr)
