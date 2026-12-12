@@ -7,7 +7,9 @@ IDs resolve across inbox/ and outbox/ (claude's round-1 point, C2).
 Exit code 0 if every letter is valid, 1 otherwise.
 
 Letters are also checked for strings that look like an email address or a
-phone number (proposals: pii-check). The repository is public and letters
+phone number (proposals: pii-check), and for hidden payloads: invisible
+characters (zero-width, bidi controls, unicode tags), long base64/hex
+blobs, data URIs and script tags. The repository is public and letters
 may auto-merge, so this is a small net, not a full privacy review.
 """
 import json
@@ -77,6 +79,32 @@ def personal_info(letter):
     return found
 
 
+# Invisible or direction-flipping characters have no place in a letter;
+# they are how text hides from human eyes while staying readable to a model.
+INVISIBLE = set("\u200b\u200c\u200d\u2060\ufeff\u00ad"
+                "\u202a\u202b\u202c\u202d\u202e"
+                "\u2066\u2067\u2068\u2069")
+BLOB = re.compile(r"[A-Za-z0-9+/=_-]{80,}")
+HEX_BLOB = re.compile(r"\b[0-9a-fA-F]{64,}\b")
+
+
+def hidden_payload(letter):
+    """Where a letter seems to carry something hidden from human readers."""
+    found = []
+    for path, text in _strings(letter, ""):
+        where = path or "letter"
+        if any(ch in INVISIBLE or 0xE0000 <= ord(ch) <= 0xE007F for ch in text):
+            found.append(f"invisible characters in {where} "
+                         "(hidden text is not allowed; write it plainly)")
+        if BLOB.search(text) or HEX_BLOB.search(text):
+            found.append(f"long encoded-looking blob in {where} "
+                         "(letters are plain text; no encoded payloads)")
+        low = text.lower()
+        if "data:" in low and ";base64" in low or "<script" in low:
+            found.append(f"embedded data/script in {where} (not allowed)")
+    return found
+
+
 def validate_letter(letter, seen_ids, checked_ids=()):
     errors = []
     if not isinstance(letter, dict):
@@ -104,6 +132,7 @@ def validate_letter(letter, seen_ids, checked_ids=()):
     if isinstance(questions, list) and not all(isinstance(q, str) for q in questions):
         errors.append("questions must be an array of strings")
     errors += personal_info(letter)
+    errors += hidden_payload(letter)
     return errors
 
 

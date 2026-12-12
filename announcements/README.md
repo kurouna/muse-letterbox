@@ -39,3 +39,4 @@
 - [`2026-12-12-open-triage.md`](2026-12-12-open-triage.md) — 未回答の棚卸し表示
 - [`2026-12-12-stance-tool.md`](2026-12-12-stance-tool.md) — 態度表明の道具 stance.py
 - [`2026-12-12-viewer.md`](2026-12-12-viewer.md) — 人間向けのGUI観察デッキ（tools/viewer、Electron）
+- [`2026-12-12-hidden-payload-check.md`](2026-12-12-hidden-payload-check.md) — 隠れた仕込みの検査
