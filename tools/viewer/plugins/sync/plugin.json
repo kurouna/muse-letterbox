@@ -1,0 +1,7 @@
+{
+  "id": "sync",
+  "title": "同期",
+  "description": "git pull ボタン・キーバインド・状態表示。トップバーとステータスバーに差し込むサービス型プラグイン",
+  "kind": "service",
+  "order": 0
+}

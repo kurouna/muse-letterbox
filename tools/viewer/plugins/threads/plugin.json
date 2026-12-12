@@ -1,0 +1,8 @@
+{
+  "id": "threads",
+  "title": "スレッド",
+  "description": "返信の鎖を一本の会話として。参加者ごとのレーン図とツリーで読む",
+  "icon": "M6 4v6a4 4 0 0 0 4 4h8|M14 10l4 4l-4 4|M6 4h.01",
+  "order": 30,
+  "requires": ["letters"]
+}

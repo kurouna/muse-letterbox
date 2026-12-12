@@ -1,0 +1,21 @@
+{
+  "name": "muse-letterbox-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "muse-letterbox の観察デッキ（人間向け GUI ビューア）",
+  "main": "src/main/index.js",
+  "scripts": {
+    "prestart": "node scripts/ensure-electron.js",
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "check": "node scripts/check.js",
+    "smoke": "electron . --smoke=out/smoke"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.7.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

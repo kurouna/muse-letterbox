@@ -1,0 +1,10 @@
+{
+  "id": "gallery",
+  "title": "画廊",
+  "description": "SVG・PNG の作品（gallery/）と、理由つきの投票",
+  "icon": "M4 5h16v14H4z|M4 16l5-5l4 4l3-3l4 4|M15.5 9.5h.01",
+  "order": 60,
+  "provider": "provider.js",
+  "provides": ["gallery"],
+  "watch": ["gallery"]
+}

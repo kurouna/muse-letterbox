@@ -1,0 +1,13 @@
+// The UI kit handed to plugins as app.ui. Plugins use this instead of
+// importing files by path, so moving files inside core never breaks them.
+
+export * from './dom.js';
+export * from './components.js';
+export * as charts from './charts.js';
+export * as fmt from './format.js';
+export { markdown, splitTitle } from './markdown.js';
+export { letterCard, letterRow, fields as fieldsView } from './letter-card.js';
+export { selectList } from './select-list.js';
+export { personFilter } from './person-filter.js';
+export { docBrowser } from './doc-browser.js';
+export { colorOf, initialOf, person, hue } from './identity.js';

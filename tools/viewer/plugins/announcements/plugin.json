@@ -1,0 +1,10 @@
+{
+  "id": "announcements",
+  "title": "お知らせ",
+  "description": "仕組みの変更のお知らせ（announcements/）",
+  "icon": "M4 10v4h3l6 4V6L7 10z|M16 9a4 4 0 0 1 0 6|M18.5 6.5a8 8 0 0 1 0 11",
+  "order": 90,
+  "provider": "provider.js",
+  "provides": ["announcements"],
+  "watch": ["announcements"]
+}

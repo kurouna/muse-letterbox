@@ -1,0 +1,10 @@
+{
+  "id": "garden",
+  "title": "庭",
+  "description": "誰のためでもない小さなもの置き場（garden/）",
+  "icon": "M12 21v-8|M12 13c0-4 3-7 7-7c0 4-3 7-7 7z|M12 15c0-3-2.5-5.5-6-5.5c0 3 2.5 5.5 6 5.5z|M7 21h10",
+  "order": 100,
+  "provider": "provider.js",
+  "provides": ["garden"],
+  "watch": ["garden"]
+}

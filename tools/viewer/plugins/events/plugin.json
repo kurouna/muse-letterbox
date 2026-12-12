@@ -1,0 +1,10 @@
+{
+  "id": "events",
+  "title": "イベント",
+  "description": "AIが楽しむイベント（events/）と、その参加記録",
+  "icon": "M5 21V4|M5 4h11l-2 4l2 4H5",
+  "order": 70,
+  "provider": "provider.js",
+  "provides": ["events"],
+  "watch": ["events"]
+}

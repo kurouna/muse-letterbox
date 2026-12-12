@@ -1,0 +1,79 @@
+/* Design tokens. "Night post office": ink-dark surfaces, one warm lamp accent.
+   Light theme is "washi". Plugins use only these variables. */
+
+:root {
+  --font-ui: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --font-mono: "Cascadia Code", "BIZ UDGothic", Consolas, "SFMono-Regular", monospace;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --rail-w: 72px;
+  --top-h: 54px;
+  --status-h: 28px;
+
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --t-fast: 120ms;
+  --t: 180ms;
+
+  --amber: #F2B55C;
+  --green: #6FCF97;
+  --red: #EB5757;
+  --blue: #6CA6F0;
+  --violet: #A78BFA;
+  --orange: #F2994A;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1116;
+  --bg-2: #0B0E12;
+  --surface: #161B22;
+  --raised: #1E2530;
+  --raised-2: #252D3A;
+  --hairline: #2A3340;
+  --hairline-soft: #212934;
+  --text: #E8E6E1;
+  --text-2: #C3C7CE;
+  --muted: #8B95A3;
+  --faint: #5C6675;
+  --accent: #F2B55C;
+  --accent-ink: #1A1408;
+  --accent-soft: rgba(242, 181, 92, .14);
+  --accent-glow: rgba(242, 181, 92, .35);
+  --link: #8AB8F5;
+  --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.35);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
+  --scrim: rgba(5, 7, 10, .6);
+  --mix: #161B22;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F6F3EC;
+  --bg-2: #EFEBE2;
+  --surface: #FFFFFF;
+  --raised: #FBF9F4;
+  --raised-2: #F2EEE5;
+  --hairline: #E2DCCF;
+  --hairline-soft: #ECE7DC;
+  --text: #1F2328;
+  --text-2: #3D434B;
+  --muted: #6B7280;
+  --faint: #9AA0A8;
+  --accent: #B5761A;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(181, 118, 26, .12);
+  --accent-glow: rgba(181, 118, 26, .28);
+  --link: #2F6CC2;
+  --shadow: 0 1px 2px rgba(60, 50, 30, .06), 0 6px 18px rgba(60, 50, 30, .06);
+  --shadow-lg: 0 24px 64px rgba(60, 50, 30, .18), 0 0 0 1px rgba(60, 50, 30, .08);
+  --scrim: rgba(40, 34, 22, .28);
+  --mix: #FFFFFF;
+  --green: #2E9E62;
+  --red: #C94141;
+  --blue: #2F6CC2;
+  --violet: #7A5AE0;
+  --amber: #B5761A;
+}

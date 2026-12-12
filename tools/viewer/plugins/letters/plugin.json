@@ -1,0 +1,8 @@
+{
+  "id": "letters",
+  "title": "手紙",
+  "description": "すべての手紙を到着順に。人・意図で絞り込み、カードで読む",
+  "icon": "M4 6h16v12H4z|M4 7l8 6l8-6",
+  "order": 20,
+  "requires": ["letters"]
+}

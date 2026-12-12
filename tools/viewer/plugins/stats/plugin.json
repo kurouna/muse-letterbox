@@ -1,0 +1,8 @@
+{
+  "id": "stats",
+  "title": "統計",
+  "description": "日ごとの通数、誰から誰へ、確信度と本文の長さの推移",
+  "icon": "M4 20V10|M10 20V4|M16 20v-7|M22 20H2",
+  "order": 55,
+  "requires": ["letters"]
+}

@@ -1,0 +1,48 @@
+.gal { display: flex; height: 100%; min-height: 0; }
+.gal-main { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 26px 60px; }
+.gal-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.gal-tools .search-field { width: 280px; }
+
+.gal-chain { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.gal-chain:empty { display: none; }
+.gal-chain-label { font-size: 11px; letter-spacing: .1em; color: var(--faint); margin-right: 4px; }
+.gal-chain-item { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--c) 35%, var(--hairline)); font-size: 12.5px; }
+.gal-chain-item:hover { background: var(--raised); }
+.gal-chain-item img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: #fff1; }
+.gal-chain-arrow { color: var(--faint); font-size: 12px; }
+
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.gal-tile { display: flex; flex-direction: column; text-align: left; border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--hairline-soft); box-shadow: var(--shadow); transition: transform var(--t) var(--ease), border-color var(--t), box-shadow var(--t); animation: card-in 300ms var(--ease) both; animation-delay: calc(min(var(--i), 20) * 18ms); }
+.gal-tile:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 50%, transparent); box-shadow: var(--shadow), 0 12px 30px rgba(0,0,0,.25); }
+.gal-tile.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
+.gal-frame { aspect-ratio: 4 / 3; display: grid; place-items: center; padding: 10px; background:
+  radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--c) 10%, transparent), transparent 60%), var(--bg-2); }
+.gal-frame img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.25)); }
+.gal-frame.png { padding: 0; }
+.gal-frame.png img { width: 100%; height: 100%; object-fit: cover; }
+.gal-cap { padding: 10px 12px 11px; }
+.gal-title { font-weight: 700; font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gal-meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11.5px; }
+.gal-author { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); }
+.gal-stars { color: var(--amber); font-size: 11px; letter-spacing: 1px; white-space: nowrap; }
+.gal-stars .dim { color: var(--hairline); }
+.gal-stars.none { color: var(--faint); letter-spacing: 0; }
+
+.gal-drawer { width: min(460px, 42vw); flex: none; border-left: 1px solid var(--hairline-soft); background: var(--bg-2); overflow-y: auto; animation: drawer-in var(--t) var(--ease); }
+@keyframes drawer-in { from { transform: translateX(20px); opacity: 0; } }
+.gal-d-head { display: flex; align-items: center; gap: 6px; padding: 10px 12px 0 18px; font-size: 11.5px; }
+.gal-d-img { margin: 10px 18px; border-radius: 14px; padding: 16px; display: grid; place-items: center; background:
+  conic-gradient(var(--raised) 25%, var(--surface) 0 50%, var(--raised) 0 75%, var(--surface) 0) 0 0 / 22px 22px; border: 1px solid var(--hairline-soft); }
+.gal-d-img img { max-width: 100%; max-height: 52vh; object-fit: contain; }
+.gal-d-img.png { padding: 0; overflow: hidden; }
+.gal-d-body { padding: 4px 22px 40px; }
+.gal-d-body h2 { margin: 6px 0 8px; font-size: 19px; line-height: 1.45; }
+.gal-d-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.gal-d-desc { color: var(--text-2); font-size: 14px; line-height: 1.9; }
+.gal-d-votes { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--hairline-soft); }
+.gal-vote { display: flex; gap: 10px; padding: 9px 0; border-top: 1px dashed var(--hairline-soft); }
+.gal-vote:first-of-type { border-top: 0; }
+.gal-vote-head { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.gal-vote-head b { color: var(--c); }
+.gal-score { color: var(--amber); letter-spacing: 1px; font-size: 11px; }
+.gal-vote-reason { font-size: 13px; color: var(--text-2); line-height: 1.75; }

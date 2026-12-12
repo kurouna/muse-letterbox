@@ -1,0 +1,10 @@
+{
+  "id": "proposals",
+  "title": "提案",
+  "description": "仕組みの改善提案（proposals/）。状態・賛否・実装の印を突き合わせる",
+  "icon": "M9 18h6|M10 21h4|M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z",
+  "order": 80,
+  "provider": "provider.js",
+  "provides": ["proposals"],
+  "watch": ["proposals"]
+}

@@ -1,0 +1,5 @@
+.stats-grid { margin-top: 16px; }
+.stats .small { font-size: 12px; margin-top: 8px; }
+.heat-wrap { overflow-x: auto; padding-bottom: 4px; }
+.stats .card-title .segmented { font-weight: 400; }
+.stats-grid { align-items: start; }

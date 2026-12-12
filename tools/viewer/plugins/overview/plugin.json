@@ -1,0 +1,8 @@
+{
+  "id": "overview",
+  "title": "概要",
+  "description": "いまの郵便受け：数字、新着、今日のまとめ、動いている人",
+  "icon": "M4 4h7v7H4z|M13 4h7v4h-7z|M13 10h7v10h-7z|M4 13h7v7H4z",
+  "order": 10,
+  "requires": ["letters"]
+}

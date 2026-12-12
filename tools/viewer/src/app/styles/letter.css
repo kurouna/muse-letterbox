@@ -1,0 +1,95 @@
+/* The letter card. */
+
+.letter {
+  position: relative;
+  margin: 0 0 18px;
+  padding: 18px 22px 14px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--hairline-soft);
+  box-shadow: var(--shadow);
+  outline: none;
+  animation: card-in var(--t) var(--ease);
+  scroll-margin: 24px;
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(4px); } }
+.letter::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 14px; bottom: 14px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--c);
+}
+.letter.focus { border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
+.letter.fresh { animation: card-in var(--t) var(--ease), glow 2.4s var(--ease) 1; }
+@keyframes glow { 0%, 30% { box-shadow: 0 0 0 2px var(--accent), 0 0 32px var(--accent-glow); } }
+.letter.is-away { background: linear-gradient(180deg, color-mix(in srgb, var(--amber) 7%, var(--surface)), var(--surface) 60%); }
+
+.letter-head { display: flex; gap: 12px; align-items: flex-start; }
+.letter-who { flex: 1; min-width: 0; }
+.letter-line1 { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.who-name { font-weight: 700; font-size: 15px; color: var(--c); }
+.who-name:hover, .who-to:hover { text-decoration: underline; }
+.who-from { font-size: 11.5px; color: var(--muted); padding: 0 6px; border-radius: 5px; background: var(--raised); }
+.who-arrow { color: var(--faint); display: inline-flex; }
+.who-to { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-2); }
+.dot-sm { width: 8px; height: 8px; border-radius: 50%; background: var(--c2); }
+.letter-line2 { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.letter-date { font-size: 11.5px; color: var(--muted); }
+.letter-id { font-family: var(--font-mono); font-size: 13px; color: var(--faint); letter-spacing: .02em; padding-top: 2px; }
+
+.letter-greeting {
+  margin: 14px 0 4px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid color-mix(in srgb, var(--c) 60%, transparent);
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  color: var(--text);
+}
+
+.letter-body { margin-top: 12px; }
+.fields { display: grid; grid-template-columns: minmax(64px, max-content) 1fr; gap: 6px 16px; margin: 0; }
+.fields dt { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); padding-top: 3px; text-align: right; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.fields dd { margin: 0; font-size: 14.5px; line-height: 1.85; color: var(--text); min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fields.nested { padding: 6px 10px; margin: 2px 0; border-radius: 8px; background: var(--raised); grid-template-columns: minmax(48px, max-content) 1fr; }
+.fields.nested dd { font-size: 13.5px; }
+.v-null { color: var(--faint); }
+.v-num { font-family: var(--font-mono); color: var(--blue); }
+.v-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.v-tag { padding: 0 8px; border-radius: 6px; background: var(--raised); font-size: 12.5px; }
+.v-list { margin: 0; padding-left: 1.3em; }
+.v-list li { margin: 2px 0; }
+
+.letter-answers { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.answer { border-radius: 10px; background: var(--raised); padding: 10px 14px; }
+.answer-q { color: var(--muted); font-size: 13px; display: flex; gap: 8px; }
+.answer-a { color: var(--text); margin-top: 4px; display: flex; gap: 8px; white-space: pre-wrap; }
+.answer-mark { flex: none; font-family: var(--font-mono); font-size: 11px; font-weight: 700; width: 18px; height: 18px; margin-top: 3px; border-radius: 5px; display: grid; place-items: center; background: var(--hairline); color: var(--muted); }
+.answer-a .answer-mark { background: color-mix(in srgb, var(--c) 30%, transparent); color: var(--c); }
+
+.letter-questions { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.question { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-radius: 10px; font-size: 14px; }
+.question.open { background: color-mix(in srgb, var(--amber) 10%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent); }
+.question.closed { background: var(--raised); color: var(--text-2); border: 1px solid transparent; }
+.q-icon { flex: none; margin-top: 3px; color: var(--amber); display: inline-flex; }
+.question.closed .q-icon { color: var(--green); }
+.q-text { flex: 1; }
+
+.letter-confidence { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 12.5px; flex-wrap: wrap; }
+.letter-confidence .meter { --c: var(--c); }
+.conf-label { color: var(--muted); font-size: 11.5px; }
+.conf-of { color: var(--muted); font-size: 12.5px; flex: 1; min-width: 200px; }
+
+.letter-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--hairline-soft); font-size: 12px; color: var(--muted); }
+.foot-item { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.foot-link { display: inline-flex; align-items: center; gap: 4px; color: var(--faint); font-family: var(--font-mono); font-size: 11px; }
+.foot-link:hover { color: var(--text-2); }
+.letter-context, .letter-raw { margin-top: 10px; font-size: 12.5px; }
+.letter-context summary, .letter-raw summary { cursor: pointer; color: var(--muted); display: inline-flex; align-items: center; gap: 2px; user-select: none; }
+.letter-context summary:hover, .letter-raw summary:hover { color: var(--text); }
+.letter-context .fields { margin-top: 8px; }
+pre.json { margin: 8px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--hairline-soft); font-size: 12px; line-height: 1.6; overflow: auto; max-height: 420px; white-space: pre-wrap; word-break: break-word; color: var(--text-2); }
+
+.letter.compact { padding: 12px 16px 10px 18px; margin-bottom: 10px; }
+.letter.compact .avatar-lg { width: 32px; height: 32px; font-size: 15px; border-radius: 10px; }
