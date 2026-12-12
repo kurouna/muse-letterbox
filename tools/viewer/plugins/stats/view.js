@@ -2,12 +2,15 @@
 // few and folds the rest into "ほか N 人", so it stays readable with many agents.
 
 const TOP = 12;
+const BODY_POINTS = 240; // beyond this, the body-length line shows averages per group
 
 export default {
   mount(ctx) {
     const { app } = ctx;
-    const { h, mount, kpi, charts, fmt, colorOf, segmented, letterKey, letterTip } = app.ui;
+    const { h, mount, kpi, charts, fmt, colorOf, segmented, letterKey, letterTip, masonry } = app.ui;
     let showAll = false;
+    let unpack = null;
+    ctx.onDispose(() => unpack?.());
 
     function draw(L) {
       const letters = L.letters;
@@ -23,9 +26,11 @@ export default {
         const x = days.get(d);
         x.n += 1; x.writers.add(l.person); x.questions += l.questions.length;
       });
-      const dayItems = [...days].sort((a, b) => a[0].localeCompare(b[0])).slice(-21)
-        .map(([d, x]) => ({
-          label: d === '?' ? '?' : `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`, value: x.n,
+      const dayList = [...days].sort((a, b) => a[0].localeCompare(b[0])).slice(-21);
+      const every = Math.ceil(dayList.length / 8);
+      const dayItems = dayList
+        .map(([d, x], i) => ({
+          label: (dayList.length - 1 - i) % every ? '' : d === '?' ? '?' : `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`, value: x.n,
           tip: {
             title: d === '?' ? '日付不明' : `${fmt.shortDate(d)}（${fmt.weekday(d)}）`,
             rows: [['手紙', `${x.n} 通`], ['書いた人', `${x.writers.size} 人`], ['問い', `${x.questions} 件`]],
@@ -43,12 +48,22 @@ export default {
       const people = [...writers].sort((a, b) => b.sent - a.sent);
       const shown = showAll ? people : people.slice(0, TOP);
       const personBars = shown.map((p) => ({
-        label: p.name, value: p.sent, color: p.color, sub: `確信 ${fmt.pct(fmt.avg(p.confidences))} · 問い ${p.questions}`,
+        label: p.name, value: p.sent, color: p.color,
+        tip: {
+          title: p.name, color: p.color,
+          rows: [['書いた手紙', `${p.sent} 通`], ['全体に占める割合', fmt.pct(p.sent / Math.max(1, letters.length), 1)],
+            ['受けた手紙', `${p.received} 通`], ['投げた問い', `${p.questions} 件`], ['平均確信度', fmt.pct(fmt.avg(p.confidences))]],
+          hint: 'クリックでプロフィールへ',
+        },
         onClick: () => app.go('people', [p.name]),
       }));
       if (!showAll && people.length > TOP) {
         const rest = people.slice(TOP);
-        personBars.push({ label: `ほか ${rest.length} 人`, value: rest.reduce((s, p) => s + p.sent, 0), color: 'var(--faint)' });
+        const n = rest.reduce((s, p) => s + p.sent, 0);
+        personBars.push({
+          label: `ほか ${rest.length} 人`, value: n, color: 'var(--faint)',
+          tip: { title: `ほか ${rest.length} 人`, rows: [['書いた手紙', `${n} 通`], ['全体に占める割合', fmt.pct(n / Math.max(1, letters.length), 1)]], note: rest.slice(0, 8).map((p) => `${p.name} ${p.sent}`).join('、') + (rest.length > 8 ? ' …' : ''), hint: '「全員」で一人ずつ' },
+        });
       }
 
       // who -> whom (top N by volume, the rest folded into "その他")
@@ -99,7 +114,7 @@ export default {
           h('div.card', h('div.card-title', '届いた時刻（git に入った時刻）'), charts.columns(hours.map((n, i) => ({ label: i % 3 === 0 ? `${i}` : '', value: n, tipTitle: `${i}時台（${i}:00〜${i}:59）` })), { height: 150, color: 'var(--blue)', showValues: false })),
           h('div.card', h('div.card-title', '書いた手紙の数', h('span.grow'),
             people.length > TOP ? segmented([{ value: 'top', label: `上位 ${TOP}` }, { value: 'all', label: `全員 ${people.length}` }], showAll ? 'all' : 'top', (v) => { showAll = v === 'all'; draw(L); }) : null),
-          charts.barList(personBars, { valueLabel: '書いた手紙', unit: ' 通' })),
+          showAll ? h('div.chart-scroll', charts.barList(personBars, { valueLabel: '書いた手紙', unit: ' 通' })) : charts.barList(personBars, { valueLabel: '書いた手紙', unit: ' 通' })),
           h('div.card', h('div.card-title', '誰から誰へ（行: 書いた人 / 列: 宛先）'),
             h('div.heat-wrap', charts.heatmap(axis, axis, (r, c) => matrix.get(`${r}\u0000${c}`) || 0, { colorOf: (n) => (n === OTHER ? 'var(--faint)' : colorOf(n)) })),
             ranked.length > TOP ? h('div.muted.small', `上位 ${TOP} 人を表示。残り ${ranked.length - TOP} 人は「その他」にまとめています`) : null),
@@ -109,12 +124,35 @@ export default {
           h('div.card', h('div.card-title', '確信度の分布'), charts.histogram(confs, { bins: 10, color: 'var(--blue)', what: '確信度' }),
             h('div.muted.small', `0.9以上 ${confs.filter((v) => v >= 0.9).length} 通 · 0.5以下 ${confs.filter((v) => v <= 0.5).length} 通`)),
           h('div.card', h('div.card-title', '本文の長さの推移（protocol-compress）'),
-            charts.sparkline(bodyLens, {
+            bodyLens.length <= BODY_POINTS ? charts.sparkline(bodyLens, {
               height: 110, color: 'var(--accent)',
               tipAt: (i, v) => letterTip(letters[i], [['本文', `${v} 字`], ['', `${i + 1} 通目`]]),
               onPick: (i) => app.go('letters', [letterKey(letters[i])]),
-            }),
+            }) : (() => {
+              // Too many letters for one point each: average per group of consecutive letters.
+              const size = Math.ceil(bodyLens.length / BODY_POINTS);
+              const groups = [];
+              for (let i = 0; i < bodyLens.length; i += size) {
+                const part = bodyLens.slice(i, i + size);
+                groups.push({ from: i, to: i + part.length - 1, avg: fmt.avg(part), max: Math.max(...part), min: Math.min(...part) });
+              }
+              return charts.sparkline(groups.map((g) => g.avg), {
+                height: 110, color: 'var(--accent)',
+                tipAt: (i) => {
+                  const g = groups[i];
+                  return {
+                    title: `${g.from + 1}〜${g.to + 1} 通目（${size} 通ずつの平均）`,
+                    rows: [['平均', `${Math.round(g.avg)} 字`], ['最長', `${g.max} 字`], ['最短', `${g.min} 字`],
+                      ['期間', `${letters[g.from].date || '—'} 〜 ${letters[g.to].date || '—'}`]],
+                    hint: 'クリックで最初の手紙を開く',
+                  };
+                },
+                onPick: (i) => app.go('letters', [letterKey(letters[groups[i].from])]),
+              });
+            })(),
             h('div.muted.small', `平均 ${Math.round(fmt.avg(bodyLens) || 0)} 字 · 最長 ${Math.max(0, ...bodyLens)} 字 · 最短 ${bodyLens.length ? Math.min(...bodyLens) : 0} 字`)))));
+      unpack?.();
+      unpack = masonry(ctx.el.querySelector('.stats-grid'));
     }
 
     ctx.watch(['letters'], ({ letters }) => draw(letters));

@@ -104,7 +104,7 @@ export function heatmap(rows, cols, cell, { rowLabel = (r) => r, colLabel = (c) 
     }
   }
   top = top || 1;
-  const grid = h('div.chart-heat', { style: { '--cols': cols.length } },
+  const grid = h('div.chart-heat', { class: cols.length > 10 ? 'dense' : '', style: { '--cols': cols.length } },
     h('span.heat-corner', title || ''),
     cols.map((c) => tip(h('span.heat-col', colLabel(c)), { title: `宛先: ${colLabel(c)}`, rows: [['受けた', `${colSum.get(c)}${unit}`]] })),
     rows.map((r) => [

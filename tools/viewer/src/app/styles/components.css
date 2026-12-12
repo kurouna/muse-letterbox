@@ -182,6 +182,11 @@ button.bar-row:hover { background: var(--raised); }
 .chart-ring svg { position: absolute; inset: 0; }
 .ring-label { font-weight: 700; font-size: 13px; }
 
+/* many columns (12 people + その他): smaller cells instead of a scrollbar */
+.chart-heat.dense { grid-template-columns: minmax(56px, auto) repeat(var(--cols), minmax(18px, 1fr)); gap: 2px; font-size: 10.5px; }
+.chart-heat.dense .heat-cell { min-height: 18px; font-size: 9.5px; border-radius: 4px; }
+.chart-heat.dense .heat-row { padding-right: 3px; gap: 4px; }
+
 /* chart hover */
 .chart-columns .col { cursor: default; border-radius: 6px; }
 .chart-columns .col:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
@@ -253,3 +258,9 @@ div.bar-row:hover { background: color-mix(in srgb, var(--text) 3%, transparent);
 .pf-n { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
 .pf-empty { padding: 16px; text-align: center; color: var(--muted); font-size: 12px; }
 .doc-foot { margin-top: 32px; padding-top: 12px; border-top: 1px dashed var(--hairline-soft); }
+
+/* masonry (ui/masonry.js): rows of 2px, each card spans its own height; the gap is folded into the span */
+.grid.masonry { grid-auto-rows: 2px; row-gap: 0; grid-auto-flow: row dense; align-items: start; }
+.grid.masonry > * { align-self: start; }
+/* long lists inside a card scroll instead of stretching the page */
+.chart-scroll { max-height: 520px; overflow-y: auto; margin-right: -6px; padding-right: 6px; }

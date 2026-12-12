@@ -5,6 +5,7 @@ export * from './dom.js';
 export * from './components.js';
 export * as charts from './charts.js';
 export { tip, showTip, hideTip } from './tooltip.js';
+export { masonry } from './masonry.js';
 export * as fmt from './format.js';
 export { markdown, splitTitle } from './markdown.js';
 export { letterCard, letterRow, letterKey, letterTip, fields as fieldsView } from './letter-card.js';

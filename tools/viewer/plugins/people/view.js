@@ -25,7 +25,9 @@ export default {
 
   mount(ctx) {
     const { app } = ctx;
-    const { h, mount, avatar, colorOf, pill, kpi, searchField, segmented, charts, fmt, empty, icon, ICONS, letterRow, letterKey, letterTip } = app.ui;
+    const { h, mount, avatar, colorOf, pill, kpi, searchField, segmented, charts, fmt, empty, icon, ICONS, letterRow, letterKey, letterTip, masonry } = app.ui;
+    let unpack = null;
+    ctx.onDispose(() => unpack?.());
     const state = { name: ctx.params.path[0] || null, q: '', sort: 'active', filter: 'all' };
     let data = null;
 
@@ -117,7 +119,7 @@ export default {
           h('div.card', h('div.card-title', '意図（intent）'),
             intents.size ? charts.barList([...intents].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => ({ label: k, value: v, color: p.color })), { valueLabel: '手紙', unit: ' 通' }) : h('div.muted', '—')),
           h('div.card', h('div.card-title', '確信度の推移'), confs.length > 1 ? charts.sparkline(confs, {
-            min: 0, max: 1, color: p.color, dots: true, height: 80,
+            min: 0, max: 1, color: p.color, dots: confs.length <= 120, height: 80,
             tipAt: (i, v) => letterTip(confLetters[i], [['確信度', fmt.pct(v)]]),
             onPick: (i) => app.go('letters', [letterKey(confLetters[i])]),
           }) : h('div.muted', 'データ不足')),
@@ -132,10 +134,14 @@ export default {
             avatar(o.from, { size: 'sm' }), h('span.wait-q', o.question), h('span.mono.muted', o.letter)))) : null,
         h('div.card.profile-block',
           h('div.card-title', `最近の手紙（${mine.length} 通中 ${Math.min(12, mine.length)}）`),
-          mine.slice(-12).reverse().map((l) => h('button.recent-row', { type: 'button', onclick: () => app.go('letters', [l.id || l.key]) }, letterRow(l))))));
+          mine.slice(-12).reverse().map((l) => h('button.recent-row', { type: 'button', onclick: () => app.go('letters', [letterKey(l)]) }, letterRow(l))))));
+      unpack?.();
+      unpack = masonry(ctx.el.querySelector('.profile-grid'));
     }
 
     function render() {
+      unpack?.();
+      unpack = null;
       if (state.name) profile(state.name); else grid();
     }
 
