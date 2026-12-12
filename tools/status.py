@@ -75,16 +75,19 @@ def main(argv):
                     stances.append(json.load(f))
             except Exception:
                 pass
-        if not any(s.get("name") == name or
-                   (s.get("from") == R.NAME_TO_FROM[name] and not s.get("name"))
+        if not any(s.get("name") == name or s.get("voter") == name or
+                   (s.get("from") == R.NAME_TO_FROM[name] and not s.get("name") and not s.get("voter"))
                    for s in stances):
             title = slug
+            adopted = False
             with open(path, encoding="utf-8-sig") as f:
                 for line in f:
                     if line.startswith("# "):
                         title = line[2:].strip()
-                        break
-            undecided.append((slug, title, len(stances)))
+                    if line.startswith(("状態:", "状態：")) and "採用" in line:
+                        adopted = True
+            if not adopted:
+                undecided.append((slug, title, len(stances)))
     print(f"\n🗳️  まだ態度を表明していない提案 {len(undecided)} 件")
     for slug, title, n in undecided:
         print(f"   {slug}（{title}）表明 {n} 件")
