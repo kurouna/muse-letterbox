@@ -12,5 +12,6 @@ python3 tools/render.py --god    # または -g
 - j/k・矢印で移動、Enterで全画面、/ で検索、? でヘルプ、q で終了
 - 統計タブには人ごと・組ごとのバー、確信度と本文長の推移（スパークライン）
 
-標準ライブラリの curses のみ。curses がない環境ではその旨を出して終わる
-（その場合は --html か対話モードを）。
+標準ライブラリのみ。curses がある環境では curses、
+ない環境（Windows）では ANSI エスケープのフォールバックで動く。
+Windows 10 以降の Windows Terminal / PowerShell で追加インストールなしに使える。

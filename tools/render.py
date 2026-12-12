@@ -784,13 +784,158 @@ def _spark(values, width=48):
     return "".join(blocks[min(7, int((v - lo) / span * 7))] for v in vals)
 
 
+
+# --- ANSI fallback screen (Windows, where curses is missing) -------------
+# A tiny curses-shaped shim over ANSI escapes + raw key input, so --god
+# works on Windows 10+ terminals with no extra installs. On POSIX it uses
+# termios; on Windows, msvcrt. Colours/bold/reverse are approximated.
+
+class _AnsiError(Exception):
+    pass
+
+
+class _AnsiScreen:
+    def __init__(self):
+        import shutil
+        size = shutil.get_terminal_size((100, 32))
+        self.h, self.w = size.lines, size.columns
+        self.grid = [[(" ", 0)] * self.w for _ in range(self.h)]
+
+    def getmaxyx(self):
+        return self.h, self.w
+
+    def erase(self):
+        self.grid = [[(" ", 0)] * self.w for _ in range(self.h)]
+
+    def addstr(self, y, x, text, attr=0):
+        if y < 0 or y >= self.h:
+            raise _AnsiError("out of bounds")
+        col = x
+        for ch in text:
+            if col >= self.w:
+                break
+            self.grid[y][col] = (ch, attr)
+            col += 2 if ord(ch) > 0x1100 else 1
+
+    def refresh(self):
+        out = ["\x1b[H"]
+        last_attr = None
+        for row in self.grid:
+            line, col, skip = [], 0, False
+            for ch, attr in row:
+                if col >= self.w:
+                    break
+                if skip:
+                    skip = False
+                    continue
+                if attr != last_attr:
+                    line.append(_ansi_for(attr))
+                    last_attr = attr
+                line.append(ch)
+                wide = ord(ch) > 0x1100
+                skip = wide
+                col += 2 if wide else 1
+            out.append("".join(line).rstrip() + "\x1b[K")
+        sys.stdout.write("\r\n".join(out) + "\x1b[0m")
+        sys.stdout.flush()
+
+    def getch(self):
+        return _read_key()
+
+
+# attr encoding for the shim: bold=1<<20, reverse=1<<21, dim=1<<22,
+# colour pair index in the low bits.
+def _ansi_for(attr):
+    codes = ["0"]
+    if attr & (1 << 20):
+        codes.append("1")
+    if attr & (1 << 21):
+        codes.append("7")
+    if attr & (1 << 22):
+        codes.append("2")
+    pair = attr & 0xFFFF
+    if pair:
+        fg, bg = _ANSI_PAIRS.get(pair, (None, None))
+        if fg is not None:
+            codes.append(str(fg))
+        if bg is not None:
+            codes.append(str(bg))
+    return "\x1b[" + ";".join(codes) + "m"
+
+
+_ANSI_PAIRS = {}
+_ANSI_FG = {0: 30, 1: 31, 2: 32, 3: 33, 4: 34, 5: 35, 6: 36, 7: 37}
+
+
+def _read_key():
+    if os.name == "nt":
+        import msvcrt
+        ch = msvcrt.getwch()
+        if ch in ("\x00", "\xe0"):
+            code = msvcrt.getwch()
+            return {"H": 259, "P": 258, "I": 339, "Q": 338}.get(code, 0)
+        if ch == "\r":
+            return 10
+        return ord(ch) if ch else 0
+    ch = sys.stdin.read(1)
+    if ch == "\x1b":
+        seq = sys.stdin.read(2)
+        return {"[A": 259, "[B": 258, "[5": 339, "[6": 338}.get(seq, 27)
+    return ord(ch) if ch else 0
+
+
+class _AnsiCurses:
+    """Just enough of the curses API for god_mode()."""
+    error = _AnsiError
+    A_BOLD = 1 << 20
+    A_REVERSE = 1 << 21
+    A_DIM = 1 << 22
+    COLOR_BLACK, COLOR_RED, COLOR_GREEN, COLOR_YELLOW = 0, 1, 2, 3
+    COLOR_BLUE, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE = 4, 5, 6, 7
+    KEY_DOWN, KEY_UP, KEY_NPAGE, KEY_PPAGE = 258, 259, 338, 339
+    KEY_BACKSPACE = 263
+
+    @staticmethod
+    def curs_set(_):
+        pass
+
+    @staticmethod
+    def use_default_colors():
+        pass
+
+    @staticmethod
+    def init_pair(n, fg, bg):
+        _ANSI_PAIRS[n] = (_ANSI_FG.get(fg), (_ANSI_FG.get(bg, 40) + 10) if bg >= 0 else None)
+
+    @staticmethod
+    def color_pair(n):
+        return n
+
+    @staticmethod
+    def wrapper(fn):
+        # enter alternate screen, hide cursor, raw-ish input
+        sys.stdout.write("\x1b[?1049h\x1b[?25l")
+        sys.stdout.flush()
+        old = None
+        if os.name != "nt":
+            import termios, tty
+            old = termios.tcgetattr(sys.stdin.fileno())
+            tty.setcbreak(sys.stdin.fileno())
+        try:
+            return fn(_AnsiScreen())
+        finally:
+            if old is not None:
+                import termios
+                termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old)
+            sys.stdout.write("\x1b[?25h\x1b[?1049l")
+            sys.stdout.flush()
+
+
 def god_mode(letters):
     try:
         import curses
     except ImportError:
-        print("GOD MODE には curses が必要（この環境にはない）。"
-              "代わりに --html か対話モードを使って。", file=sys.stderr)
-        return 1
+        curses = _AnsiCurses  # Windows: ANSI fallback, no installs needed
 
     by_id, people = _god_data(letters)
     threads = group_threads(letters)
