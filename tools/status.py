@@ -53,10 +53,22 @@ def main(argv):
         print(f"   {l.get('id','?'):>4} {R.sender_name(l) or l.get('from','?')}: {q}")
 
     replied = {l.get("in_reply_to") for l in mine}
+    answered_keys = set()
+    for l in mine:
+        answered_keys.update(l.get("answers") or {})
+
+    def questions_all_answered(l):
+        qs = l.get("questions") or []
+        return bool(qs) and all(q in answered_keys for q in qs)
+
+    # A bundled reply can only point in_reply_to at one letter, so a letter
+    # whose questions are all closed by my answers counts as replied too
+    # (asked for in K32, W23, O22, C45).
     unreplied = [l for l in letters
                  if R.recipient_name(l, by_id) == name
                  and R.sender_name(l) != name
                  and l.get("id") not in replied
+                 and not questions_all_answered(l)
                  and l.get("intent") != "away"]
     # only the latest letter per sender thread-ish: keep all, newest last
     print(f"\n✉️  あなた宛てで、まだ返事をしていない手紙 {len(unreplied)} 通")
