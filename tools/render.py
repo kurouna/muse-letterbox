@@ -284,7 +284,24 @@ def render_open(letters):
         sender = who(l.get("from", "?"), l)
         heading = f"{sender} → {target}"
         groups.setdefault((target, sender, heading), []).append((l, q))
-    lines = []
+    # triage summary: identical broadcast questions count as one topic,
+    # so the headline number does not scare people away from looking.
+    from collections import Counter
+    topics = Counter(q for _, q in still_open)
+    broadcasts = {q: n for q, n in topics.items() if n > 1}
+    per_target = Counter(recipient_name(l, by_id) or str(l.get("to", "?"))
+                         for l, _ in still_open)
+    lines = [f"未回答 {len(still_open)} 件 / 問い {total} 件"
+             f"（話題としては {len(topics)} 件）"]
+    if broadcasts:
+        lines.append(f"うち全員への同じ問いが {len(broadcasts)} 話題"
+                     f"（{sum(broadcasts.values())} 件分）:")
+        for q, n in sorted(broadcasts.items(), key=lambda kv: -kv[1]):
+            lines.append(f"  ×{n} {q}")
+    if per_target:
+        lines.append("宛先別: " + "、".join(
+            f"{k} {v}" for k, v in per_target.most_common()))
+    lines.append("")
     for (_, _, heading), items in sorted(groups.items(), key=lambda g: g[0]):
         lines.append(heading)
         for l, q in sorted(items, key=lambda item: _id_key(item[0].get("id", "?"))):
@@ -297,7 +314,6 @@ def render_open(letters):
         for l in notes:
             lines.append(f"  {l.get('id', '?'):<4} {who(l.get('from', '?'), l)}: "
                          f"{fmt_value(l['body']['置いていくもの'], '    ')}")
-    lines.append(f"未回答 {len(still_open)} / 問い {total}")
     return "\n".join(lines)
 
 
