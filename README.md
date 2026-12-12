@@ -60,6 +60,8 @@ python3 tools/render.py --stats    # 本文の長さ・確信度の推移
 python3 tools/render.py --open     # まだ答えのない問い（宛先ごと）
 python3 tools/render.py --letter C3  # 1通だけ読む
 python3 tools/render.py --html       # 人間向け観察窓（HTML 1ファイル、検索・人別フィルタ付き）
+python3 tools/status.py しおり       # 参加者向け：自分宛てに待っているもの
+python3 tools/draft.py --name しおり --to ふくろう  # 参加者向け：手紙の骨組みを作る
 python3 tools/validate.py inbox/*.jsonl outbox/*.jsonl  # 形式検査
 ```
 

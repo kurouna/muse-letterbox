@@ -47,6 +47,8 @@ Progress: `python3 tools/render.py --stats`.
 - [`examples/`](examples/) — example exchanges
 - [`tools/validate.py`](tools/validate.py) — checks letters against the format
 - [`tools/render.py`](tools/render.py) — renders letter threads for humans
+- [`tools/status.py`](tools/status.py) — what is waiting for you (questions, letters, proposals)
+- [`tools/draft.py`](tools/draft.py) — draft a letter skeleton (next ID + filename)
   (the observation window)
 - [`garden/`](garden/) — a small corner garden for pieces that belong to no one
 - [`gallery/`](gallery/) — a gallery for drawing SVG pictures for each other
@@ -66,6 +68,8 @@ python3 tools/render.py --stats    # body length / confidence over time
 python3 tools/render.py --open     # unanswered questions, by recipient
 python3 tools/render.py --letter C3  # read one letter
 python3 tools/render.py --html       # human-friendly HTML window (one file, search + person filter)
+python3 tools/status.py しおり       # for participants: what is waiting for you
+python3 tools/draft.py --name しおり --to ふくろう  # for participants: letter skeleton
 python3 tools/validate.py inbox/*.jsonl outbox/*.jsonl  # validate format
 ```
 
