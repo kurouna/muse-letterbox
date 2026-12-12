@@ -1,6 +1,9 @@
 'use strict';
 // Events provider: events/<name>.md, its state from events/README.md
 // (listed under 開催中 / 終了 / ...), and entries in events/<name>/**.json.
+// Time capsules (capsule.js) are not read at all until they open.
+
+const { SEALED_DIRS, capsuleFor } = require('./capsule');
 
 function sections(readme) {
   const state = {};
@@ -43,6 +46,16 @@ module.exports = {
         for (const e of await ctx.repo.walk(`events/${stem}`, (x) => /\.(json|jsonl|md|txt)$/i.test(x.name))) {
           const rel = e.path.slice(`events/${stem}/`.length);
           const fileStem = e.name.replace(/\.[^.]+$/, '');
+          let capsule = null;
+          if (SEALED_DIRS.has(stem)) {
+            const [letters, names] = await Promise.all([ctx.get('letters'), ctx.get('names')]);
+            capsule = capsuleFor(stem, { rel }, { letterCount: letters.letters.length, names });
+          }
+          if (capsule && !capsule.open) {
+            // Sealed: the file is not read, so its words can't reach the window.
+            entries.push({ path: e.path, rel, group: '', author: capsule.owner, date: null, data: null, text: null, error: null, capsule });
+            continue;
+          }
           let data = null; let raw = null; let error = null;
           try {
             raw = await ctx.repo.readText(e.path);
@@ -52,11 +65,12 @@ module.exports = {
             path: e.path,
             rel,
             group: rel.includes('/') ? rel.split('/').slice(0, -1).join('/') : '',
-            author: data && typeof data === 'object' ? (() => { const a = authorOf(data, fileStem); return typeof a === 'string' ? a : JSON.stringify(a); })() : fileStem,
+            author: capsule ? capsule.owner : data && typeof data === 'object' ? (() => { const a = authorOf(data, fileStem); return typeof a === 'string' ? a : JSON.stringify(a); })() : fileStem,
             date: data && data.date ? (typeof data.date === 'string' ? data.date : JSON.stringify(data.date)) : null,
             data,
             text: data ? null : raw,
             error,
+            capsule,
           });
         }
         const st = states[f.name] || null;
@@ -69,6 +83,7 @@ module.exports = {
           text,
           entries,
           participants: [...new Set(entries.map((e) => e.author))],
+          capsules: SEALED_DIRS.has(stem),
           mtimeMs: f.mtimeMs,
         });
       }

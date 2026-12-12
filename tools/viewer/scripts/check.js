@@ -55,6 +55,30 @@ function python(args) {
     }
   }
 
+  // Time capsules: a sealed capsule's words must not be in the data at all.
+  const { capsuleFor } = require('../plugins/events/capsule');
+  const names = await hub.get('names');
+  const cap = (rel, n) => capsuleFor('time-capsule', { rel }, { letterCount: n, names });
+  ok(cap('fukurou-500.md', 499).open === false && cap('fukurou-500.md', 500).open === true, 'capsule opens at its letter count');
+  ok(cap('fukurou-500.md', 0).owner === (names.people.some((p) => p.name === 'ふくろう') ? 'ふくろう' : 'fukurou'), 'capsule owner from file name');
+  ok(cap('x-2000-01-01.md', 0).open === true && cap('x-9999-01-01.md', 0).open === false, 'capsule opens on its date');
+  ok(cap('no-condition.md', 1e9).open === false, 'capsule without a readable condition stays sealed');
+  ok(capsuleFor('poem-relay', { rel: 'a-1.md' }, { letterCount: 0, names }) === null, 'other events are not capsules');
+  try {
+    const E = await hub.get('events');
+    const json = JSON.stringify(E);
+    const sealed = E.events.flatMap((e) => e.entries).filter((e) => e.capsule && !e.capsule.open);
+    let leaked = 0;
+    for (const e of sealed) {
+      if (e.text !== null || e.data !== null) leaked += 1;
+      const text = require('node:fs').readFileSync(path.join(REPO_ROOT, e.path), 'utf8');
+      for (const line of text.split(/\r?\n/)) if (line.trim().length >= 12 && json.includes(JSON.stringify(line.trim()).slice(1, -1))) { leaked += 1; break; }
+    }
+    ok(leaked === 0, `sealed capsules stay sealed in the data: ${sealed.length}`, leaked ? `${leaked} leaked` : '');
+  } catch (e) {
+    ok(false, 'sealed capsules stay sealed in the data', e.message);
+  }
+
   const L = await hub.get('letters');
   const out = python(['--open']);
   if (out === null) {

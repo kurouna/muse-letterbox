@@ -11,3 +11,13 @@
 .entry .fields dd { font-size: 13.5px; }
 .entry-text { margin: 0; white-space: pre-wrap; font-size: 12.5px; color: var(--text-2); }
 .entry-error { color: var(--red); font-size: 12px; }
+
+/* time capsules */
+.capsule.sealed { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 7%, var(--surface)), var(--surface) 60%); }
+.capsule-envelope { position: relative; height: 64px; margin: 4px 0 10px; border-radius: 8px; border: 1px dashed color-mix(in srgb, var(--c) 45%, var(--hairline)); overflow: hidden; }
+.capsule-envelope::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--c) 14%, transparent); clip-path: polygon(0 0, 100% 0, 50% 62%); }
+.capsule-seal { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: var(--surface); font-size: 13px; font-weight: 700; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
+.capsule-cond { font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+.capsule-progress { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+.capsule-letter { font-size: 13.5px; }
+.capsule-letter .md > :first-child { margin-top: 0; }
