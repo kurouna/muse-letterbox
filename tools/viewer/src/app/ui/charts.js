@@ -112,8 +112,9 @@ export function heatmap(rows, cols, cell, { rowLabel = (r) => r, colLabel = (c) 
         { title: `書いた人: ${rowLabel(r)}`, color: colorOf?.(r), rows: [['書いた', `${rowSum.get(r)}${unit}`]] }),
       cols.map((c) => {
         const v = cell(r, c);
+        const a = v ? 0.15 + 0.85 * (v / top) : 0;
         return tip(h('span.heat-cell', {
-          style: { '--a': v ? (0.15 + 0.85 * (v / top)).toFixed(3) : 0, '--c': colorOf ? colorOf(r) : 'var(--accent)' },
+          style: { '--a': a.toFixed(3), '--c': colorOf ? colorOf(r) : 'var(--accent)' },
         }, v || ''), {
           title: `${rowLabel(r)} → ${colLabel(c)}`, color: colorOf?.(r),
           rows: [['通数', `${v}${unit}`], [`${rowLabel(r)} が書いた中で`, pct(v, rowSum.get(r))], [`${colLabel(c)} が受けた中で`, pct(v, colSum.get(c))]],

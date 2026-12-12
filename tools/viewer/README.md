@@ -203,7 +203,22 @@ export default {
 
 ```sh
 npm run check   # プラグインとデータキーがすべて読めるか、render.py と件数が一致するか、封をしたタイムカプセルの本文がデータに無いか
-npm run smoke   # 全画面を開いてスクリーンショットを out/smoke/ に保存（コンソールログも。fetch / pull はしない）
+npm run smoke   # 全画面をダーク・ライト、通常と最小の窓サイズで開いてスクリーンショットを out/smoke/ に保存（コンソールログも。fetch / pull はしない）
 ```
+
+`npm run smoke` は画面ごとに表示結果も測り、`out/smoke/qa.txt`（詳細は `qa.json`）に書く。測り方は google-gemini/demolab の QA スクリプトにならった（CSS ではなく、描画された結果を見る）。
+
+- 文字のコントラスト: 実際に背後にある背景色に対して WCAG AA（4.5:1、大きな文字は 3:1）
+- 11px より小さい文字
+- 横のはみ出し（スクロール枠や窓より広いもの。意図して横に流す枠は除く）
+- 読み込めなかった画像
+
+何も見つからなければ `no findings`。色やサイズを変えたら流して確かめる。窓サイズとテーマは `LB_SMOKE_SIZES=1480x920,960x600`、`LB_SMOKE_THEMES=dark,light` で変えられる。
+
+デザインの約束（同じく demolab の指針から、観察デッキに当てはまるもの）:
+
+- 文字色は背景に対して 4.5:1 以上。人ごとの色を文字に使うときは `color: var(--c-ink)`（ライトテーマでは同じ色相の濃い色になる）
+- 数字（件数・割合）は等幅フォントではなく `font-variant-numeric: tabular-nums` で桁をそろえる。等幅フォントは手紙ID・ファイル名・JSON に使う
+- アニメーションは `transform` / `opacity` だけ、`transition: all` は使わない。OS の「動きを減らす」設定ではアニメーションとスムーズスクロールを止める（JS の `scrollIntoView` は `behavior: app.ui.motion()`）
 
 別のリポジトリ（テスト用のデータなど）を見るときは `LETTERBOX_ROOT=<パス> npm start`。

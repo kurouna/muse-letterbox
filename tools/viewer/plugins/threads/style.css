@@ -14,7 +14,7 @@
 
 .lanes { display: flex; margin: 0 0 22px; border-radius: 12px; border: 1px solid var(--hairline-soft); background: var(--surface); overflow: hidden; max-height: 340px; }
 .lanes-names { flex: none; padding-top: 6px; border-right: 1px solid var(--hairline-soft); background: var(--raised); overflow: hidden; }
-.lane-name { display: flex; align-items: center; gap: 6px; padding: 0 10px; font-size: 11.5px; color: var(--c); white-space: nowrap; max-width: 140px; }
+.lane-name { display: flex; align-items: center; gap: 6px; padding: 0 10px; font-size: 11.5px; color: var(--c-ink); white-space: nowrap; max-width: 140px; }
 .lane-name span { overflow: hidden; text-overflow: ellipsis; }
 .lanes-scroll { flex: 1; overflow: auto; }
 .lanes-svg { display: block; }

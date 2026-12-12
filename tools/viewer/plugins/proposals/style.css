@@ -8,6 +8,6 @@
 .prop-vote { display: flex; gap: 10px; padding: 8px 0; border-top: 1px dashed var(--hairline-soft); }
 .prop-vote:first-of-type { border-top: 0; }
 .prop-vote-head { display: flex; gap: 8px; align-items: center; font-size: 13px; }
-.prop-vote-head b { color: var(--c); }
+.prop-vote-head b { color: var(--c-ink); }
 .prop-reason { font-size: 13px; color: var(--text-2); margin-top: 2px; }
 .prop-invalid { margin-top: 8px; font-size: 12px; color: var(--red); }

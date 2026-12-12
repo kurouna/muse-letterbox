@@ -142,7 +142,7 @@ export default {
       const card = reader.querySelector(`.letter[data-id="${CSS.escape(id)}"]`);
       card?.classList.add('focus');
       reader.querySelector(`.dot[data-id="${CSS.escape(id)}"]`)?.classList.add('at');
-      if (card && scroll !== false) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (card && scroll !== false) card.scrollIntoView({ block: 'start', behavior: app.ui.motion() });
       else if (card && scroll === false && !card.matches(':hover')) card.scrollIntoView({ block: 'start' });
     }
 

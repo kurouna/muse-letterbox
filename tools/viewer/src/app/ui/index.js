@@ -6,6 +6,8 @@ export * from './components.js';
 export * as charts from './charts.js';
 export { tip, showTip, hideTip } from './tooltip.js';
 export { masonry } from './masonry.js';
+/** 'smooth', or 'auto' when the OS asks for less motion (for scrollIntoView). */
+export const motion = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 export * as fmt from './format.js';
 export { markdown, splitTitle } from './markdown.js';
 export { letterCard, letterRow, letterKey, letterTip, fields as fieldsView } from './letter-card.js';

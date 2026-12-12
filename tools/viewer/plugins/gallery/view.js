@@ -147,7 +147,7 @@ export default {
       const i = shown.findIndex((p) => p.key === state.open);
       const next = shown[(i + delta + shown.length) % shown.length];
       openPiece(next.key, true);
-      grid.children[shown.indexOf(next)]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      grid.children[shown.indexOf(next)]?.scrollIntoView({ block: 'nearest', behavior: app.ui.motion() });
     }
 
     ctx.keys(['ArrowRight', 'j', 'l'], () => (lbxOpen() ? lbx.step(1) : step(1)), { desc: '次の作品' });

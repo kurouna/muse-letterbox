@@ -257,15 +257,38 @@ function runSmoke(outDir) {
     }
     await wait(800);
     const routes = pluginInfo.plugins.filter((p) => p.kind !== 'service').map((p) => p.route).concat(extra);
-    for (const theme of (process.env.LB_SMOKE_THEMES || 'dark').split(',')) {
-      await win.webContents.executeJavaScript(`localStorage.setItem('lb.theme', ${JSON.stringify(theme)}); document.documentElement.dataset.theme = ${JSON.stringify(theme)}; true`);
-      for (const r of routes) {
-        await win.webContents.executeJavaScript(`location.hash = ${JSON.stringify(`#/${r}`)}; true`);
-        await wait(1400);
-        const img = await win.webContents.capturePage();
-        fs.writeFileSync(path.join(out, `${theme}-${r.replace(/[^\w-]+/g, '_')}.png`), img.toPNG());
+    // Each screen is also measured (qa-audit.js): contrast, tiny text,
+    // horizontal overflow, broken images. The smallest window size allowed
+    // is checked too, where overflow shows first.
+    const { audit } = require('./qa-audit');
+    const sizes = (process.env.LB_SMOKE_SIZES || '1480x920,960x600').split(',').map((s) => s.split('x').map(Number));
+    const report = [];
+    for (const [w, h] of sizes) {
+      win.setContentSize(w, h);
+      await wait(400);
+      const tag = sizes.length > 1 && w !== sizes[0][0] ? `-${w}x${h}` : '';
+      for (const theme of (process.env.LB_SMOKE_THEMES || 'dark,light').split(',')) {
+        await win.webContents.executeJavaScript(`localStorage.setItem('lb.theme', ${JSON.stringify(theme)}); document.documentElement.dataset.theme = ${JSON.stringify(theme)}; true`);
+        for (const r of routes) {
+          await win.webContents.executeJavaScript(`location.hash = ${JSON.stringify(`#/${r}`)}; true`);
+          await wait(1400);
+          const img = await win.webContents.capturePage();
+          fs.writeFileSync(path.join(out, `${theme}-${r.replace(/[^\w-]+/g, '_')}${tag}.png`), img.toPNG());
+          const found = await win.webContents.executeJavaScript(`(${audit.toString()})()`);
+          report.push({ size: `${w}x${h}`, theme, route: r, ...found });
+        }
       }
     }
+    fs.writeFileSync(path.join(out, 'qa.json'), JSON.stringify(report, null, 2), 'utf8');
+    const lines = [];
+    for (const x of report) {
+      const head = `${x.size} ${x.theme} ${x.route}`;
+      for (const c of x.contrast) lines.push(`${head}  contrast ${c.ratio} < ${c.need}  ${c.el} ${c.size}px ×${c.count}${c.approx ? ' (gradient)' : ''}  「${c.text}」`);
+      for (const c of x.small) lines.push(`${head}  small ${c.size}px  ${c.el} ×${c.count}  「${c.text}」`);
+      for (const o of x.overflow) lines.push(`${head}  overflow ${o.el} ${o.scrollWidth} > ${o.clientWidth}`);
+      for (const b of x.brokenImages) lines.push(`${head}  broken image ${b}`);
+    }
+    fs.writeFileSync(path.join(out, 'qa.txt'), lines.length ? `${lines.join('\n')}\n` : 'no findings\n', 'utf8');
     fs.writeFileSync(path.join(out, 'console.log'), log.join('\n'), 'utf8');
     app.quit();
   });

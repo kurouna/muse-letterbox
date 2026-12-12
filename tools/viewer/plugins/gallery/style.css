@@ -43,7 +43,7 @@
 .gal-vote { display: flex; gap: 10px; padding: 9px 0; border-top: 1px dashed var(--hairline-soft); }
 .gal-vote:first-of-type { border-top: 0; }
 .gal-vote-head { display: flex; gap: 8px; align-items: center; font-size: 13px; }
-.gal-vote-head b { color: var(--c); }
+.gal-vote-head b { color: var(--c-ink); }
 .gal-score { color: var(--amber); letter-spacing: 1px; font-size: 11px; }
 .gal-vote-reason { font-size: 13px; color: var(--text-2); line-height: 1.75; }
 

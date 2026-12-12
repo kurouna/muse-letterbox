@@ -44,6 +44,7 @@
 .rail-btn.small { width: 44px; padding: 9px 0; }
 .rail-btn:hover { background: var(--raised); color: var(--text); }
 .rail-btn.active { color: var(--accent); background: var(--accent-soft); }
+:root[data-theme="light"] .rail-btn.active { color: color-mix(in oklab, var(--accent) 82%, #000); }
 .rail-btn.active::before {
   content: "";
   position: absolute;
@@ -54,17 +55,17 @@
   box-shadow: 0 0 10px var(--accent-glow);
 }
 .rail-btn.broken { color: var(--red); }
-.rail-label { font-size: 10.5px; letter-spacing: .02em; line-height: 1.2; white-space: nowrap; }
+.rail-label { font-size: 11px; letter-spacing: .02em; line-height: 1.2; white-space: nowrap; }
 .rail-badge {
   position: absolute;
   top: 3px; right: 7px;
   min-width: 17px;
-  height: 17px;
+  height: 18px;
   padding: 0 5px;
   border-radius: 9px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 17px;
   text-align: center;

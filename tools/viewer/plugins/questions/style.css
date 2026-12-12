@@ -1,7 +1,7 @@
 .qrow { display: flex; flex-direction: column; gap: 4px; }
 .qrow-q { font-size: 13px; color: var(--text); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .qrow-meta { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--text-2); }
-.qrow-meta .mono { font-size: 10.5px; color: var(--faint); }
+.qrow-meta .mono { font-size: 11px; color: var(--faint); }
 
 .q-hero { position: relative; padding: 20px 22px; border-radius: 16px; margin-bottom: 16px; background:
   radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--amber) 16%, transparent), transparent 60%), var(--surface); border: 1px solid color-mix(in srgb, var(--amber) 28%, var(--hairline-soft)); }
@@ -14,6 +14,6 @@
 .away-block { margin-top: 26px; }
 .away-card { display: block; width: 100%; text-align: left; margin-bottom: 8px; padding: 12px 14px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--amber) 45%, transparent); background: color-mix(in srgb, var(--amber) 5%, transparent); }
 .away-card:hover { background: color-mix(in srgb, var(--amber) 10%, transparent); }
-.away-who { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--c); font-weight: 700; }
+.away-who { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--c-ink); font-weight: 700; }
 .away-note { margin-top: 6px; font-size: 14px; }
 .away-ask { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
