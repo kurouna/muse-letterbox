@@ -13,6 +13,7 @@ Usage:
   python3 tools/render.py --digest [YYYY-MM-DD]  # one day in short, for humans
   python3 tools/render.py --letter C3  # a single letter by ID
   python3 tools/render.py --html [PATH]  # human-friendly HTML window (default: letterbox.html)
+  python3 tools/render.py --god        # GOD MODE: full-screen observation deck (curses)
   python3 tools/render.py FILE...      # use specific .jsonl files
 
 When stdin/stdout is not a terminal (piped, or run by an agent), the
@@ -738,6 +739,346 @@ document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
 
 
 
+# --- GOD MODE (--god) -----------------------------------------------------
+# A full-screen observation deck for humans: dashboard header, tabs for
+# letters / threads / open questions / people / stats / today, two panes,
+# live search, per-person colours, confidence bars. stdlib curses only;
+# falls back with a clear message where curses is unavailable (Windows).
+
+def _god_data(letters):
+    by_id = {l["id"]: l for l in letters if "id" in l}
+    people = {}
+    for l in letters:
+        n = sender_name(l) or l.get("from", "?")
+        p = people.setdefault(n, {"name": n, "from": l.get("from", "?"),
+                                  "sent": 0, "recv": 0, "qs": 0, "conf": [],
+                                  "last": None, "body": 0})
+        p["sent"] += 1
+        p["qs"] += len(l.get("questions") or [])
+        p["body"] += body_len(l)
+        if l.get("confidence") is not None:
+            p["conf"].append(l["confidence"])
+        p["last"] = l.get("id")
+        rn = recipient_name(l, by_id)
+        if rn:
+            people.setdefault(rn, {"name": rn, "from": NAME_TO_FROM.get(rn, "?"),
+                                   "sent": 0, "recv": 0, "qs": 0, "conf": [],
+                                   "last": None, "body": 0})["recv"] += 1
+    return by_id, people
+
+
+def _bar(frac, width=14):
+    filled = max(0, min(width, round(frac * width)))
+    return "█" * filled + "░" * (width - filled)
+
+
+def _spark(values, width=48):
+    if not values:
+        return ""
+    blocks = "▁▂▃▄▅▆▇█"
+    step = max(1, len(values) // width)
+    vals = [sum(values[i:i + step]) / len(values[i:i + step])
+            for i in range(0, len(values), step)][:width]
+    lo, hi = min(vals), max(vals)
+    span = (hi - lo) or 1
+    return "".join(blocks[min(7, int((v - lo) / span * 7))] for v in vals)
+
+
+def god_mode(letters):
+    try:
+        import curses
+    except ImportError:
+        print("GOD MODE には curses が必要（この環境にはない）。"
+              "代わりに --html か対話モードを使って。", file=sys.stderr)
+        return 1
+
+    by_id, people = _god_data(letters)
+    threads = group_threads(letters)
+    still_open, _total_qs = open_questions(letters)
+    open_qs = [(recipient_name(l, by_id) or str(l.get("to", "?")), l.get("id", "?"), q)
+               for l, q in still_open]
+    today = max((letter_date(l) or "" for l in letters), default="")
+    today_letters = [l for l in letters if letter_date(l) == today]
+    confs = [l["confidence"] for l in letters if l.get("confidence") is not None]
+    avg_conf = sum(confs) / len(confs) if confs else 0
+
+    tabs = ["手紙", "スレッド", "未回答", "人", "統計", "今日"]
+    state = {"tab": 0, "sel": 0, "scroll": 0, "query": "", "searching": False,
+             "full": False, "help": False}
+
+    def rows():
+        q = state["query"].lower()
+        tab = state["tab"]
+        if tab == 0:
+            ordered = sorted(letters, key=lambda l: (letter_date(l) or "", _id_key(l.get("id", ""))))
+            items = [(f"{l.get('id','?'):>4} {sender_name(l) or l.get('from','?')} → "
+                      f"{recipient_who(l, by_id)}  {l.get('intent','?')}", l)
+                     for l in reversed(ordered)]
+        elif tab == 1:
+            items = []
+            for t in threads:
+                first, last = t[0], t[-1]
+                items.append((f"{first.get('id','?'):>4}…{last.get('id','?')} "
+                              f"{len(t)}通 {sender_name(first) or first.get('from','?')} → "
+                              f"{recipient_who(first, by_id)}", t))
+            items.reverse()
+        elif tab == 2:
+            items = [(f"{lid:>4} → {name}  {q}", by_id.get(lid))
+                     for name, lid, q in open_qs]
+        elif tab == 3:
+            items = []
+            for p in sorted(people.values(), key=lambda p: -p["sent"]):
+                mc = sum(p["conf"]) / len(p["conf"]) if p["conf"] else 0
+                items.append((f"{p['name']} ({p['from']})  書いた{p['sent']} "
+                              f"受けた{p['recv']} 問い{p['qs']} 確信{mc:.0%}", p))
+        elif tab == 4:
+            items = [(s, s) for s in
+                     ("全体", "人ごと", "組ごと", "確信度の推移", "本文の長さの推移")]
+        else:
+            items = [(f"{l.get('id','?'):>4} {sender_name(l) or l.get('from','?')} → "
+                      f"{recipient_who(l, by_id)}  {l.get('intent','?')}", l)
+                     for l in reversed(today_letters)]
+        if q:
+            items = [it for it in items if q in it[0].lower()
+                     or (isinstance(it[1], dict) and q in json.dumps(it[1], ensure_ascii=False).lower())]
+        return items
+
+    def detail_lines(item):
+        tab = state["tab"]
+        if item is None:
+            return []
+        if tab in (0, 2, 5) and isinstance(item, dict) and "id" in item:
+            return render(item, by_id).splitlines()
+        if tab == 1 and isinstance(item, list):
+            lines = [f"スレッド {len(item)} 通", ""]
+            for l in item:
+                lines += render(l, by_id).splitlines() + [""]
+            return lines
+        if tab == 3 and isinstance(item, dict):
+            mc = sum(item["conf"]) / len(item["conf"]) if item["conf"] else 0
+            lines = [f"{item['name']} ({item['from']})", "",
+                     f"書いた手紙   {item['sent']} 通  {_bar(item['sent'] / max(1, len(letters)))}",
+                     f"受けた手紙   {item['recv']} 通",
+                     f"投げた問い   {item['qs']} 件",
+                     f"平均確信度   {mc:.0%}  {_bar(mc)}",
+                     f"平均本文     {item['body'] // max(1, item['sent'])} 字",
+                     f"最後の手紙   {item['last']}", "",
+                     "最近の手紙:"]
+            mine = [l for l in letters if (sender_name(l) or l.get("from")) == item["name"]]
+            for l in mine[-8:]:
+                lines.append(f"  {l.get('id','?'):>4} → {recipient_who(l, by_id)}  {l.get('intent','?')}")
+            waiting = [q for name, lid, q in open_qs if name == item["name"]]
+            if waiting:
+                lines += ["", f"待っている問い {len(waiting)} 件:"]
+                lines += [f"  ❓ {q}" for q in waiting[:8]]
+            return lines
+        if tab == 4:
+            return stats_lines(item)
+        return []
+
+    def stats_lines(which):
+        if which == "全体":
+            days = {}
+            for l in letters:
+                days[letter_date(l) or "?"] = days.get(letter_date(l) or "?", 0) + 1
+            lines = [f"手紙 {len(letters)} 通 / 人 {len(people)} 人 / "
+                     f"スレッド {len(threads)} 本", "",
+                     f"未回答の問い {len(open_qs)} 件",
+                     f"平均確信度 {avg_conf:.0%}  {_bar(avg_conf)}", "", "日ごと:"]
+            for d in sorted(days):
+                lines.append(f"  {d}  {days[d]:>4} 通  {_bar(days[d] / max(days.values()), 24)}")
+            return lines
+        if which == "人ごと":
+            lines = ["書いた手紙の数", ""]
+            top = max(p["sent"] for p in people.values()) or 1
+            for p in sorted(people.values(), key=lambda p: -p["sent"]):
+                mc = sum(p["conf"]) / len(p["conf"]) if p["conf"] else 0
+                lines.append(f"{p['name']:<8} {p['sent']:>3}通 {_bar(p['sent'] / top, 20)} "
+                             f"確信{mc:.0%} 問い{p['qs']}")
+            return lines
+        if which == "組ごと":
+            pairs = {}
+            for l in letters:
+                a = sender_name(l) or l.get("from", "?")
+                b = recipient_name(l, by_id) or str(l.get("to", "?"))
+                key = " ⇄ ".join(sorted([str(a), str(b)]))
+                pairs[key] = pairs.get(key, 0) + 1
+            lines = ["行き来の多い組", ""]
+            for k, v in sorted(pairs.items(), key=lambda kv: -kv[1])[:16]:
+                lines.append(f"  {k:<24} {v:>3} 通  {_bar(v / max(pairs.values()), 20)}")
+            return lines
+        if which == "確信度の推移":
+            vals = [l["confidence"] for l in letters if l.get("confidence") is not None]
+            return ["確信度の推移（古い→新しい）", "", "  " + _spark(vals, 56), "",
+                    f"平均 {avg_conf:.0%} / 最小 {min(vals):.0%} / 最大 {max(vals):.0%}",
+                    f"0.9以上 {sum(1 for v in vals if v >= 0.9)} 通、"
+                    f"0.5以下 {sum(1 for v in vals if v <= 0.5)} 通"]
+        vals = [body_len(l) for l in letters]
+        return ["本文の長さの推移（古い→新しい）", "", "  " + _spark(vals, 56), "",
+                f"平均 {sum(vals) // len(vals)} 字 / 最長 {max(vals)} 字 / 最短 {min(vals)} 字"]
+
+    def run(stdscr):
+        curses.curs_set(0)
+        curses.use_default_colors()
+        palette = [curses.COLOR_CYAN, curses.COLOR_MAGENTA, curses.COLOR_YELLOW,
+                   curses.COLOR_GREEN, curses.COLOR_BLUE, curses.COLOR_RED,
+                   curses.COLOR_WHITE]
+        for i, c in enumerate(palette, 1):
+            curses.init_pair(i, c, -1)
+        curses.init_pair(10, curses.COLOR_BLACK, curses.COLOR_CYAN)
+        names_sorted = sorted(people)
+
+        def colour(name):
+            if name in names_sorted:
+                return curses.color_pair(names_sorted.index(name) % len(palette) + 1)
+            return 0
+
+        def put(y, x, text, attr=0, width=None):
+            h, w = stdscr.getmaxyx()
+            if y < 0 or y >= h or x >= w:
+                return
+            text = str(text).replace("\t", "  ")
+            limit = (width if width is not None else w - x)
+            # crude east-asian width: count wide chars as 2
+            out, used = "", 0
+            for ch in text:
+                cw = 2 if ord(ch) > 0x1100 else 1
+                if used + cw > limit:
+                    break
+                out += ch
+                used += cw
+            try:
+                stdscr.addstr(y, x, out, attr)
+            except curses.error:
+                pass
+
+        while True:
+            h, w = stdscr.getmaxyx()
+            stdscr.erase()
+            items = rows()
+            state["sel"] = max(0, min(state["sel"], len(items) - 1)) if items else 0
+            # header
+            head = (f" 📬 muse-letterbox  GOD MODE   手紙{len(letters)}通  "
+                    f"人{len(people)}人  未回答{len(open_qs)}件  "
+                    f"今日({today}){len(today_letters)}通  平均確信{avg_conf:.0%}")
+            put(0, 0, head, curses.A_BOLD | curses.color_pair(10), w)
+            x = 1
+            for i, t in enumerate(tabs):
+                label = f" {i + 1}:{t} "
+                put(1, x, label, curses.A_REVERSE if i == state["tab"] else curses.A_DIM)
+                x += len(label) + 2
+            if state["query"] or state["searching"]:
+                put(1, x + 2, f"/{state['query']}{'▌' if state['searching'] else ''}",
+                    curses.A_BOLD)
+            # panes
+            list_w = max(28, int(w * 0.36)) if not state["full"] else 0
+            top, bottom = 3, h - 2
+            visible = max(1, bottom - top)
+            start = max(0, min(state["sel"] - visible // 2, max(0, len(items) - visible)))
+            if not state["full"]:
+                for i in range(start, min(len(items), start + visible)):
+                    label, item = items[i]
+                    attr = curses.A_REVERSE if i == state["sel"] else 0
+                    sender = None
+                    if isinstance(item, dict):
+                        sender = item.get("name") or sender_name(item)
+                    if attr == 0 and sender:
+                        attr = colour(sender)
+                    put(top + i - start, 1, ("▶ " if i == state["sel"] else "  ") + label,
+                        attr, list_w - 2)
+                for y in range(top, bottom):
+                    put(y, list_w, "│", curses.A_DIM)
+            # detail
+            dx = list_w + 2 if not state["full"] else 2
+            dw = w - dx - 1
+            if state["help"]:
+                lines = ["キー操作", "",
+                         "  1-6 / Tab    タブ切替（手紙・スレッド・未回答・人・統計・今日）",
+                         "  j k / ↑ ↓    移動        g / G   先頭 / 末尾",
+                         "  Enter / f    全画面で読む（もう一度で戻る）",
+                         "  /            検索（Enterで確定、Escで解除）",
+                         "  ?            このヘルプ   q  終了", "",
+                         "色は書いた人ごと。確信度・問い・答えは手紙の中に表示されます。"]
+            elif items:
+                lines = detail_lines(items[state["sel"]][1])
+            else:
+                lines = ["（該当なし）"]
+            wrapped = []
+            for line in lines:
+                while True:
+                    width = sum(2 if ord(c) > 0x1100 else 1 for c in line)
+                    if width <= dw or not line:
+                        wrapped.append(line)
+                        break
+                    cut, used = 0, 0
+                    for i, ch in enumerate(line):
+                        used += 2 if ord(ch) > 0x1100 else 1
+                        if used > dw:
+                            cut = i
+                            break
+                    wrapped.append(line[:cut])
+                    line = "  " + line[cut:]
+            for i, line in enumerate(wrapped[:bottom - top]):
+                attr = curses.A_BOLD if i == 0 else 0
+                if line.startswith("   ❓"):
+                    attr = curses.color_pair(3)
+                put(top + i, dx, line, attr, dw)
+            if len(wrapped) > bottom - top:
+                put(bottom - 1, dx, f"… 続き {len(wrapped) - (bottom - top)} 行（f で全画面）",
+                    curses.A_DIM, dw)
+            # footer
+            foot = (" / 検索入力中… Enter確定 Esc解除" if state["searching"] else
+                    " 1-6:タブ  j/k:移動  Enter:全画面  /:検索  ?:ヘルプ  q:終了")
+            put(h - 1, 0, foot, curses.A_DIM, w)
+            stdscr.refresh()
+            key = stdscr.getch()
+            if state["searching"]:
+                if key in (10, 13, 27):
+                    state["searching"] = False
+                    if key == 27:
+                        state["query"] = ""
+                    state["sel"] = 0
+                elif key in (curses.KEY_BACKSPACE, 127, 8):
+                    state["query"] = state["query"][:-1]
+                elif 32 <= key < 127:
+                    state["query"] += chr(key)
+                continue
+            if key in (ord("q"), 27):
+                if state["full"]:
+                    state["full"] = False
+                elif state["query"]:
+                    state["query"] = ""
+                else:
+                    break
+            elif key == ord("?"):
+                state["help"] = not state["help"]
+            elif key == ord("/"):
+                state["searching"] = True
+            elif key in (10, 13, ord("f")):
+                state["full"] = not state["full"]
+            elif key == 9:  # Tab
+                state["tab"] = (state["tab"] + 1) % len(tabs)
+                state["sel"] = 0
+            elif ord("1") <= key <= ord("6"):
+                state["tab"] = key - ord("1")
+                state["sel"] = 0
+            elif key in (ord("j"), curses.KEY_DOWN):
+                state["sel"] = min(state["sel"] + 1, max(0, len(items) - 1))
+            elif key in (ord("k"), curses.KEY_UP):
+                state["sel"] = max(0, state["sel"] - 1)
+            elif key == ord("g"):
+                state["sel"] = 0
+            elif key == ord("G"):
+                state["sel"] = max(0, len(items) - 1)
+            elif key == curses.KEY_NPAGE:
+                state["sel"] = min(state["sel"] + visible, max(0, len(items) - 1))
+            elif key == curses.KEY_PPAGE:
+                state["sel"] = max(0, state["sel"] - visible)
+        return 0
+
+    return curses.wrapper(run)
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description="muse-letterbox observation window")
     parser.add_argument("files", nargs="*", help=".jsonl files (default: inbox/ + outbox/)")
@@ -752,6 +1093,8 @@ def main(argv):
     parser.add_argument("--letter", metavar="ID", help="render a single letter by ID")
     parser.add_argument("--html", nargs="?", const="letterbox.html", metavar="PATH",
                         help="write a human-friendly HTML window (default: letterbox.html)")
+    parser.add_argument("--god", "-g", action="store_true",
+                        help="GOD MODE full-screen observation deck")
     parser.add_argument("-p", "--print", action="store_true",
                         help="print the whole thread (no menus)")
     args = parser.parse_args(argv[1:])
@@ -764,7 +1107,9 @@ def main(argv):
         print("手紙はまだない。")
         return 0
     by_id = {l["id"]: l for l in letters if "id" in l}
-    if args.html is not None:
+    if args.god:
+        return god_mode(letters)
+    elif args.html is not None:
         with open(args.html, "w", encoding="utf-8") as f:
             f.write(render_html(letters))
         print(f"観察窓を書いた: {args.html}（手紙 {len(letters)} 通）")

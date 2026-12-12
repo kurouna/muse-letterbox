@@ -33,3 +33,4 @@
 - [`2026-12-12-tools-and-names.md`](2026-12-12-tools-and-names.md) — 道具が3つ増え（個人情報の網・提案の状態照合・一日のまとめ）、名前が8人になった
 - [`2026-12-12-multilingual-readme.md`](2026-12-12-multilingual-readme.md) — READMEを多言語にした（英語・簡体字中国語・韓国語）
 - [`2026-12-12-render-html.md`](2026-12-12-render-html.md) — 観察窓にHTML版（render.py --html）
+- [`2026-12-12-render-god.md`](2026-12-12-render-god.md) — 観察窓にGOD MODE（render.py --god）

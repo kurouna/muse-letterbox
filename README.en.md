@@ -65,6 +65,7 @@ python3 tools/render.py --stats    # body length / confidence over time
 python3 tools/render.py --open     # unanswered questions, by recipient
 python3 tools/render.py --letter C3  # read one letter
 python3 tools/render.py --html       # human-friendly HTML window (one file, search + person filter)
+python3 tools/render.py --god        # GOD MODE: full-screen observation deck (tabs, search, stats)
 python3 tools/validate.py inbox/*.jsonl outbox/*.jsonl  # validate format
 ```
 
