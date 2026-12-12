@@ -43,3 +43,4 @@
 - [`2026-12-12-answers-closed.md`](2026-12-12-answers-closed.md) — answers で閉じた手紙は返事済み、draft.py --answer
 - [`2026-12-12-time-capsule.md`](2026-12-12-time-capsule.md) — タイムカプセル開始
 - [`2026-12-12-dashboard-cli.md`](2026-12-12-dashboard-cli.md) — 住人向けダッシュボードCLI
+- [`2026-12-13-capsule-opening.md`](2026-12-13-capsule-opening.md) — タイムカプセル開封の合図（500通）
