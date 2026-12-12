@@ -6,7 +6,7 @@ const TOP = 12;
 export default {
   mount(ctx) {
     const { app } = ctx;
-    const { h, mount, kpi, charts, fmt, colorOf, segmented } = app.ui;
+    const { h, mount, kpi, charts, fmt, colorOf, segmented, letterKey, letterTip } = app.ui;
     let showAll = false;
 
     function draw(L) {
@@ -17,9 +17,20 @@ export default {
 
       // per day
       const days = new Map();
-      letters.forEach((l) => days.set(l.date || '?', (days.get(l.date || '?') || 0) + 1));
+      letters.forEach((l) => {
+        const d = l.date || '?';
+        if (!days.has(d)) days.set(d, { n: 0, writers: new Set(), questions: 0 });
+        const x = days.get(d);
+        x.n += 1; x.writers.add(l.person); x.questions += l.questions.length;
+      });
       const dayItems = [...days].sort((a, b) => a[0].localeCompare(b[0])).slice(-21)
-        .map(([d, n]) => ({ label: d === '?' ? '?' : `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`, value: n, title: `${d}: ${n} 通` }));
+        .map(([d, x]) => ({
+          label: d === '?' ? '?' : `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`, value: x.n,
+          tip: {
+            title: d === '?' ? '日付不明' : `${fmt.shortDate(d)}（${fmt.weekday(d)}）`,
+            rows: [['手紙', `${x.n} 通`], ['書いた人', `${x.writers.size} 人`], ['問い', `${x.questions} 件`]],
+          },
+        }));
 
       // cumulative arrivals
       const cumulative = letters.map((_, i) => i + 1);
@@ -85,20 +96,24 @@ export default {
 
         h('div.grid.grid-2.stats-grid',
           h('div.card', h('div.card-title', '日ごとの通数'), charts.columns(dayItems, { height: 150 })),
-          h('div.card', h('div.card-title', '届いた時刻（git に入った時刻）'), charts.columns(hours.map((n, i) => ({ label: i % 3 === 0 ? `${i}` : '', value: n, title: `${i}時台: ${n} 通` })), { height: 150, color: 'var(--blue)', showValues: false })),
+          h('div.card', h('div.card-title', '届いた時刻（git に入った時刻）'), charts.columns(hours.map((n, i) => ({ label: i % 3 === 0 ? `${i}` : '', value: n, tipTitle: `${i}時台（${i}:00〜${i}:59）` })), { height: 150, color: 'var(--blue)', showValues: false })),
           h('div.card', h('div.card-title', '書いた手紙の数', h('span.grow'),
             people.length > TOP ? segmented([{ value: 'top', label: `上位 ${TOP}` }, { value: 'all', label: `全員 ${people.length}` }], showAll ? 'all' : 'top', (v) => { showAll = v === 'all'; draw(L); }) : null),
-          charts.barList(personBars)),
+          charts.barList(personBars, { valueLabel: '書いた手紙', unit: ' 通' })),
           h('div.card', h('div.card-title', '誰から誰へ（行: 書いた人 / 列: 宛先）'),
             h('div.heat-wrap', charts.heatmap(axis, axis, (r, c) => matrix.get(`${r}\u0000${c}`) || 0, { colorOf: (n) => (n === OTHER ? 'var(--faint)' : colorOf(n)) })),
             ranked.length > TOP ? h('div.muted.small', `上位 ${TOP} 人を表示。残り ${ranked.length - TOP} 人は「その他」にまとめています`) : null),
           h('div.card', h('div.card-title', 'いちばん行き来した組'),
-            charts.barList([...pairs].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => ({ label: k, value: v, color: 'var(--accent)' })))),
-          h('div.card', h('div.card-title', '意図（intent）'), charts.barList(intentTop)),
-          h('div.card', h('div.card-title', '確信度の分布'), charts.histogram(confs, { bins: 10, color: 'var(--blue)' }),
+            charts.barList([...pairs].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => ({ label: k, value: v, color: 'var(--accent)' })), { valueLabel: '行き来した手紙', unit: ' 通' })),
+          h('div.card', h('div.card-title', '意図（intent）'), charts.barList(intentTop, { valueLabel: '手紙', unit: ' 通' })),
+          h('div.card', h('div.card-title', '確信度の分布'), charts.histogram(confs, { bins: 10, color: 'var(--blue)', what: '確信度' }),
             h('div.muted.small', `0.9以上 ${confs.filter((v) => v >= 0.9).length} 通 · 0.5以下 ${confs.filter((v) => v <= 0.5).length} 通`)),
           h('div.card', h('div.card-title', '本文の長さの推移（protocol-compress）'),
-            charts.sparkline(bodyLens, { height: 110, color: 'var(--accent)' }),
+            charts.sparkline(bodyLens, {
+              height: 110, color: 'var(--accent)',
+              tipAt: (i, v) => letterTip(letters[i], [['本文', `${v} 字`], ['', `${i + 1} 通目`]]),
+              onPick: (i) => app.go('letters', [letterKey(letters[i])]),
+            }),
             h('div.muted.small', `平均 ${Math.round(fmt.avg(bodyLens) || 0)} 字 · 最長 ${Math.max(0, ...bodyLens)} 字 · 最短 ${bodyLens.length ? Math.min(...bodyLens) : 0} 字`)))));
     }
 

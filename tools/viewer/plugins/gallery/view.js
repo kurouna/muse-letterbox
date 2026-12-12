@@ -1,8 +1,11 @@
-// 画廊: pictures as tiles; open one for the big picture, who drew it and the
-// votes with their reasons. Pictures load through asset://repo/ inside <img>,
+// ギャラリー: pictures as tiles; open one for the big picture, who drew it and the
+// votes with their reasons; enlarge it to the whole window (lightbox.js). Pictures load through asset://repo/ inside <img>,
 // so an SVG can never run script or fetch anything.
 // Route: #/gallery/<piece-key>?sort=new|score&f=all|shiritori|png
 
+import { openLightbox } from './lightbox.js';
+
+const EXPAND = 'M14 4h6v6|M20 4l-7 7|M10 20H4v-6|M4 20l7-7';
 const assetUrl = (path) => `asset://repo/${path.split('/').map(encodeURIComponent).join('/')}`;
 
 export default {
@@ -18,6 +21,9 @@ export default {
     const state = { sort: ctx.params.query.sort || 'new', f: ctx.params.query.f || 'all', q: '', open: ctx.params.path[0] || null };
     let pieces = [];
     let shown = [];
+    let lbx = null;
+    const lbxOpen = () => Boolean(lbx?.isOpen());
+    ctx.onDispose(() => lbx?.close());
 
     const grid = h('div.gal-grid');
     const chain = h('div.gal-chain');
@@ -50,8 +56,11 @@ export default {
       shown.forEach((p, i) => grid.append(h('button.gal-tile', {
         type: 'button', class: p.key === state.open ? 'sel' : '', style: { '--c': colorOf(p.author || '?'), '--i': i },
         onclick: () => openPiece(p.key, true),
+        ondblclick: () => enlarge(p.key),
       },
-      h('div.gal-frame', { class: p.kind === 'png' ? 'png' : '' }, h('img', { src: assetUrl(p.path), alt: p.title, loading: 'lazy', decoding: 'async', draggable: 'false' })),
+      h('div.gal-frame', { class: p.kind === 'png' ? 'png' : '' },
+        h('img', { src: assetUrl(p.path), alt: p.title, loading: 'lazy', decoding: 'async', draggable: 'false' }),
+        h('span.gal-expand', { title: '大きく表示', onclick: (e) => { e.stopPropagation(); enlarge(p.key); } }, icon(EXPAND, { size: 15 }))),
       h('div.gal-cap',
         h('div.gal-title', p.title),
         h('div.gal-meta', p.author ? h('span.gal-author', avatar(p.author, { size: 'sm' }), p.author) : h('span.muted', '作者不明'),
@@ -78,7 +87,9 @@ export default {
         h('div.gal-d-head', h('span.mono.muted', p.name), h('span.grow'),
           h('button.icon-btn', { type: 'button', title: 'フォルダで表示', onclick: () => app.reveal(p.path) }, icon(ICONS.folder, { size: 16 })),
           h('button.icon-btn', { type: 'button', title: '閉じる (Esc)', onclick: () => closePiece(true) }, icon(ICONS.close, { size: 16 }))),
-        h('div.gal-d-img', { class: p.kind === 'png' ? 'png' : '' }, h('img', { src: assetUrl(p.path), alt: p.title })),
+        h('button.gal-d-img', { type: 'button', class: p.kind === 'png' ? 'png' : '', title: 'クリックで大きく表示 (Enter)', onclick: () => enlarge(p.key) },
+          h('img', { src: assetUrl(p.path), alt: p.title, draggable: 'false' }),
+          h('span.gal-d-zoom', icon(EXPAND, { size: 14 }), '大きく表示')),
         h('div.gal-d-body',
           h('h2', p.title),
           h('div.gal-d-meta', p.author ? personChip(p.author, { onClick: () => app.go('people', [p.author]) }) : null,
@@ -92,6 +103,35 @@ export default {
               h('div', h('div.gal-vote-head', h('b', v.voter), h('span.gal-score', '★'.repeat(v.score || 0)), v.date ? h('span.muted', v.date) : null),
                 h('div.gal-vote-reason', v.reason || '（理由なし）')))) : h('div.muted', 'まだ票はありません。gallery/votes/ に理由つきで置けます'))));
       if (user) app.router.patch({ path: [key] });
+    }
+
+    function lbxCaption(p) {
+      return h('div.lbx-cap-inner',
+        h('div.lbx-title', p.title),
+        h('div.lbx-meta',
+          p.author ? h('span.lbx-author', { style: { '--c': colorOf(p.author) } }, avatar(p.author, { size: 'sm' }), p.author) : h('span', '作者不明'),
+          stars(p.avg), p.votes.length ? h('span', `${p.votes.length}票`) : null,
+          p.date ? h('span', p.date) : null,
+          h('span.mono', p.name)));
+    }
+
+    /** Whole-window view of a piece; ←/→ move through the list as filtered and sorted now. */
+    function enlarge(key) {
+      const index = shown.findIndex((x) => x.key === key);
+      if (index < 0) return;
+      if (state.open !== key) openPiece(key, true);
+      lbx?.close();
+      lbx = openLightbox(app, {
+        items: shown,
+        index,
+        src: (p) => assetUrl(p.path),
+        caption: lbxCaption,
+        onMove: (p) => {
+          openPiece(p.key, true);
+          grid.children[shown.indexOf(p)]?.scrollIntoView({ block: 'nearest' });
+        },
+        onClose: () => { lbx = null; },
+      });
     }
 
     function closePiece(user = false) {
@@ -110,13 +150,25 @@ export default {
       grid.children[shown.indexOf(next)]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
-    ctx.keys(['ArrowRight', 'j', 'l'], () => step(1), { desc: '次の作品' });
-    ctx.keys(['ArrowLeft', 'k', 'h'], () => step(-1), { desc: '前の作品' });
-    ctx.keys('Escape', () => { if (state.open) { closePiece(true); return true; } return false; }, { desc: '作品を閉じる', allowInInput: true });
+    ctx.keys(['ArrowRight', 'j', 'l'], () => (lbxOpen() ? lbx.step(1) : step(1)), { desc: '次の作品' });
+    ctx.keys(['ArrowLeft', 'k', 'h'], () => (lbxOpen() ? lbx.step(-1) : step(-1)), { desc: '前の作品' });
+    ctx.keys(['Enter', 'f'], () => {
+      if (lbxOpen()) { lbx.close(); return true; }
+      const key = state.open || shown[0]?.key;
+      if (!key) return false;
+      enlarge(key);
+      return true;
+    }, { desc: '大きく表示 ⇄ 戻る' });
+    ctx.keys('Escape', () => {
+      if (lbxOpen()) { lbx.close(); return true; }
+      if (state.open) { closePiece(true); return true; }
+      return false;
+    }, { desc: '閉じる', allowInInput: true });
 
     ctx.watch(['gallery'], ({ gallery }) => {
       pieces = gallery.pieces;
       draw();
+      if (lbxOpen()) lbx.sync(shown);
       if (state.open) openPiece(state.open); else ctx.setSubtitle(`${pieces.length} 点`);
     });
 

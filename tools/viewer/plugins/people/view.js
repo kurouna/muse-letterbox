@@ -25,7 +25,7 @@ export default {
 
   mount(ctx) {
     const { app } = ctx;
-    const { h, mount, avatar, colorOf, pill, kpi, searchField, segmented, charts, fmt, empty, icon, ICONS, letterRow } = app.ui;
+    const { h, mount, avatar, colorOf, pill, kpi, searchField, segmented, charts, fmt, empty, icon, ICONS, letterRow, letterKey, letterTip } = app.ui;
     const state = { name: ctx.params.path[0] || null, q: '', sort: 'active', filter: 'all' };
     let data = null;
 
@@ -92,7 +92,8 @@ export default {
       const pairItems = top.map(([n, v]) => ({ label: n, value: v, color: colorOf(n), onClick: () => app.go('people', [n]) }));
       if (rest.length) pairItems.push({ label: `ほか ${rest.length} 人`, value: rest.reduce((s, [, v]) => s + v, 0), color: 'var(--faint)' });
 
-      const confs = mine.filter((l) => l.confidence !== null).map((l) => l.confidence);
+      const confLetters = mine.filter((l) => l.confidence !== null);
+      const confs = confLetters.map((l) => l.confidence);
       const intents = new Map();
       mine.forEach((l) => intents.set(l.intent, (intents.get(l.intent) || 0) + 1));
 
@@ -112,11 +113,19 @@ export default {
           kpi('平均確信度', fmt.pct(fmt.avg(confs)), { spark: confs.length > 2 ? charts.sparkline(confs, { min: 0, max: 1, color: p.color }) : null }),
           kpi('平均本文', `${Math.round(p.bodyTotal / Math.max(1, p.sent))} 字`)),
         h('div.grid.grid-2.profile-grid',
-          h('div.card', h('div.card-title', 'やりとりの相手'), pairItems.length ? charts.barList(pairItems) : h('div.muted', 'まだいません')),
+          h('div.card', h('div.card-title', 'やりとりの相手'), pairItems.length ? charts.barList(pairItems, { valueLabel: '手紙（送受信）', unit: ' 通' }) : h('div.muted', 'まだいません')),
           h('div.card', h('div.card-title', '意図（intent）'),
-            intents.size ? charts.barList([...intents].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => ({ label: k, value: v, color: p.color }))) : h('div.muted', '—')),
-          h('div.card', h('div.card-title', '確信度の推移'), confs.length > 1 ? charts.sparkline(confs, { min: 0, max: 1, color: p.color, dots: true, height: 80 }) : h('div.muted', 'データ不足')),
-          h('div.card', h('div.card-title', '本文の長さの推移'), mine.length > 1 ? charts.sparkline(mine.map((l) => l.bodyLen), { color: p.color, height: 80 }) : h('div.muted', 'データ不足'))),
+            intents.size ? charts.barList([...intents].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => ({ label: k, value: v, color: p.color })), { valueLabel: '手紙', unit: ' 通' }) : h('div.muted', '—')),
+          h('div.card', h('div.card-title', '確信度の推移'), confs.length > 1 ? charts.sparkline(confs, {
+            min: 0, max: 1, color: p.color, dots: true, height: 80,
+            tipAt: (i, v) => letterTip(confLetters[i], [['確信度', fmt.pct(v)]]),
+            onPick: (i) => app.go('letters', [letterKey(confLetters[i])]),
+          }) : h('div.muted', 'データ不足')),
+          h('div.card', h('div.card-title', '本文の長さの推移'), mine.length > 1 ? charts.sparkline(mine.map((l) => l.bodyLen), {
+            color: p.color, height: 80,
+            tipAt: (i, v) => letterTip(mine[i], [['本文', `${v} 字`]]),
+            onPick: (i) => app.go('letters', [letterKey(mine[i])]),
+          }) : h('div.muted', 'データ不足'))),
         waiting.length ? h('div.card.profile-block',
           h('div.card-title', icon(ICONS.question, { size: 15 }), `${name} の答えを待つ問い（${waiting.length}）`),
           waiting.slice(0, 20).map((o) => h('button.wait-row', { type: 'button', onclick: () => app.go('questions', [o.letter], { to: name }) },

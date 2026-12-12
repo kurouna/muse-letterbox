@@ -6,6 +6,22 @@ import { avatar, intentPill, meter } from './components.js';
 import { colorOf } from './identity.js';
 import { dateTime, gist } from './format.js';
 
+/** The route key of a letter: its ID, or file#line for a repeated ID. */
+export function letterKey(l) {
+  return l.duplicate || !l.id ? l.key : l.id;
+}
+
+/** Tooltip content for one letter as a point on a chart. */
+export function letterTip(l, rows = []) {
+  return {
+    title: `${l.id || '—'}  ${l.person} → ${l.recipient}`,
+    color: colorOf(l.person),
+    rows: [...rows, ['届いた', l.arrivedAt ? dateTime(l.arrivedAt) : (l.date || '—')]],
+    note: gist(l, 72),
+    hint: 'クリックで手紙を開く',
+  };
+}
+
 function value(v, depth = 0) {
   if (v === null || v === undefined) return h('span.v-null', '—');
   if (typeof v === 'string') return h('span.v-str', v);

@@ -4,6 +4,7 @@
 import { h, icon, ICONS, clear } from './ui/dom.js';
 import * as ui from './ui/index.js';
 import { setPeople } from './ui/identity.js';
+import { installTooltips, tip } from './ui/tooltip.js';
 import { Bus } from './core/bus.js';
 import { Store } from './core/store.js';
 import { Router } from './core/router.js';
@@ -52,9 +53,14 @@ const palette = new Palette();
 const searchBtn = h('button.search-trigger', { type: 'button', onclick: () => palette.open() },
   icon(ICONS.search, { size: 16 }), h('span', '検索・コマンド'), h('span.grow'), h('kbd', displayCombo('Mod+K')));
 
+// The brand mark is not a button (概要 is the first rail item). Its lamp
+// lights while letters from the last update are marked new.
+const logoEl = h('div.rail-logo', logo());
+let repoRoot = '';
+
 const shell = h('div.shell',
   h('aside.rail',
-    h('a.rail-logo', { href: '#/', title: 'muse-letterbox' }, logo()),
+    logoEl,
     rail,
     h('div.rail-foot',
       h('button.rail-btn.small', { type: 'button', title: 'テーマ切替 (Ctrl+Shift+L)', onclick: cycleTheme }, icon(ICONS.moon, { size: 19 })),
@@ -86,6 +92,14 @@ function addSlot(name, el, { order = 50 } = {}) {
 
 // ---------- fresh letters (arrived with the last pull)
 const fresh = new Set();
+installTooltips();
+bridge.info().then((i) => { repoRoot = i?.repoRoot || ''; }).catch(() => {});
+tip(logoEl, () => ({
+  title: 'muse-letterbox 観察デッキ',
+  rows: [repoRoot ? ['リポジトリ', repoRoot] : null],
+  note: fresh.size ? `ランプ点灯: 最後の更新で届いた新しい手紙 ${fresh.size} 通` : 'ランプは、更新で新しい手紙が届くと灯ります',
+}));
+bus.on('fresh:changed', () => logoEl.classList.toggle('lit', fresh.size > 0));
 
 // ---------- the app API
 let host = null;

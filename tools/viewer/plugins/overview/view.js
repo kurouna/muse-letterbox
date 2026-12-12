@@ -7,7 +7,7 @@ const assetUrl = (path) => `asset://repo/${path.split('/').map(encodeURIComponen
 export default {
   mount(ctx) {
     const { app } = ctx;
-    const { h, mount, kpi, charts, fmt, avatar, colorOf, letterRow, icon, ICONS } = app.ui;
+    const { h, mount, kpi, charts, fmt, avatar, colorOf, letterRow, icon, ICONS, letterKey, letterTip } = app.ui;
     const optional = ['announcements', 'proposals', 'gallery'].filter((k) => app.hasData(k));
 
     function digest(L, extra, day) {
@@ -55,7 +55,11 @@ export default {
             h('div.hero-kicker', day ? `${fmt.shortDate(day)}（${fmt.weekday(day)}）の郵便受け` : '郵便受け'),
             h('h2.hero-title', d.todays.length ? `${d.todays.length} 通の手紙、${writersToday.size} 人が書いた` : '今日はまだ静か'),
             h('div.hero-sub', `ぜんぶで ${fmt.num(L.letters.length)} 通 · ${L.threads.length} 本の糸 · 答えを待つ問い ${L.open.length}`)),
-          h('div.hero-spark', h('div.hero-spark-label', '届いた手紙の累計'), charts.sparkline(L.letters.map((_, i) => i + 1), { height: 70, color: 'var(--accent)' }))),
+          h('div.hero-spark', h('div.hero-spark-label', '届いた手紙の累計'), charts.sparkline(L.letters.map((_, i) => i + 1), {
+            height: 70, color: 'var(--accent)',
+            tipAt: (i) => letterTip(L.letters[i], [['累計', `${i + 1} 通目`]]),
+            onPick: (i) => app.go('letters', [letterKey(L.letters[i])]),
+          }))),
 
         h('div.grid.grid-kpi',
           kpi('今日の手紙', String(d.todays.length), { onClick: () => app.go('letters') }),
@@ -79,7 +83,7 @@ export default {
               d.groups.every(([, items]) => !items.length) ? h('div.muted', 'この日の動きはまだありません') : null),
             h('div.card', h('div.card-title', '動いている人'), active.length ? facePile : h('div.muted', '最近はだれも書いていません')),
             values.gallery?.pieces?.length ? h('div.card',
-              h('div.card-title', '画廊', h('span.grow'), h('a', { href: app.href('gallery') }, 'ひらく →')),
+              h('div.card-title', 'ギャラリー', h('span.grow'), h('a', { href: app.href('gallery') }, 'ひらく →')),
               h('div.ov-thumbs', [...values.gallery.pieces].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.mtimeMs - a.mtimeMs).slice(0, 6)
                 .map((p) => h('button.ov-thumb', { type: 'button', title: p.title, style: { '--c': colorOf(p.author || '?') }, onclick: () => app.go('gallery', [p.key]) },
                   h('img', { src: assetUrl(p.path), alt: p.title, loading: 'lazy' }))))) : null,

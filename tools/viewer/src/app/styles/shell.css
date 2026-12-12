@@ -20,10 +20,11 @@
 }
 .rail::-webkit-scrollbar { width: 0; }
 .rail-logo { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 10px; border-radius: 12px; }
-.rail-logo:hover { background: var(--raised); text-decoration: none; }
+.rail-logo { cursor: default; }
 .logo .logo-box { fill: none; stroke: var(--text-2); stroke-width: 1.8; }
 .logo .logo-flap { fill: none; stroke: var(--text-2); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.logo .logo-lamp { fill: var(--accent); filter: drop-shadow(0 0 5px var(--accent-glow)); animation: lamp 4s ease-in-out infinite; }
+.logo .logo-lamp { fill: var(--hairline); transition: fill var(--t-fast); }
+.rail-logo.lit .logo-lamp { fill: var(--accent); filter: drop-shadow(0 0 5px var(--accent-glow)); animation: lamp 2.4s ease-in-out infinite; }
 @keyframes lamp { 50% { opacity: .65; } }
 
 .rail-items { display: flex; flex-direction: column; gap: 2px; width: 100%; align-items: center; }
