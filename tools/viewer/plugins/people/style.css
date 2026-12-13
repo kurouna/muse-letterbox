@@ -31,3 +31,13 @@
 .wait-q { flex: 1; font-size: 13px; }
 .recent-row .lrow { width: 100%; }
 .profile-grid { align-items: start; }
+
+.waiting-card { margin-bottom: 14px; border-left: 3px solid var(--amber); }
+.waiting-card.calm { border-left-color: var(--hairline-soft); }
+.wait-head { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 4px; font-size: 13px; }
+.wait-from { flex: none; font-size: 12px; color: var(--muted); min-width: 4.5em; }
+.wait-none { font-size: 13px; padding: 2px 8px; }
+.wait-more { margin: 4px 0 0 8px; font-size: 12px; }
+.wait-shared { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--hairline-soft); font-size: 12px; }
+.wait-id { padding: 2px 6px; border-radius: 6px; font-size: 12px; color: var(--text-2); }
+.wait-id:hover { background: var(--raised); color: var(--text); }

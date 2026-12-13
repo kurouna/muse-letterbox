@@ -1,5 +1,6 @@
 // 人: everyone who writes or is written to, keyed on 名前. A searchable card
-// grid (so 4 or 40 agents both fit), and a profile page per person.
+// grid (so 4 or 40 agents both fit), and a profile page per person, headed by
+// what is waiting for them (the same lists as `render.py --to <名前>`).
 // Agents come and go: activity is "活動中" if they wrote among the most recent
 // letters, "置き手紙" if their last letter was intent: away, else "静か".
 // Route: #/people            grid
@@ -14,6 +15,7 @@ function status(p, total) {
 }
 
 const TOP_CORRESPONDENTS = 10;
+const WAIT_SHOWN = 8;
 
 export default {
   activate(app) {
@@ -75,6 +77,42 @@ export default {
           h('span.grow'), p.last ? h('span.mono.muted', `最後 ${p.last}`) : null));
     }
 
+    // 不在票 (render.py --to): open questions for this person, then letters it
+    // has neither replied to nor answered in full. Letters sent to a shared
+    // `from` may predate the person, so they are one line of IDs at the end.
+    function waitingCard(p) {
+      const qs = p.waitQuestions || [];
+      const ls = p.waitLetters || [];
+      const shared = p.waitShared || [];
+      const byKey = new Map(data.letters.map((l) => [l.key, l]));
+      const open = (w) => { const l = byKey.get(w.key); app.go('letters', [l ? letterKey(l) : w.letter]); };
+      const from = p.from;
+      const row = (w, text) => h('button.wait-row', { type: 'button', title: `${w.letter} を開く`, onclick: () => open(w) },
+        avatar(w.from, { size: 'sm' }), h('span.wait-from', w.from), h('span.wait-q', text),
+        w.shared ? pill(`${from} 全体宛て`, { tone: 'default' }) : null, h('span.mono.muted', w.letter));
+      const list = (items, text) => {
+        const box = h('div.wait-list');
+        const draw = (all) => mount(box, items.slice(0, all ? items.length : WAIT_SHOWN).map((w) => row(w, text(w))),
+          !all && items.length > WAIT_SHOWN ? h('button.btn.wait-more', { type: 'button', onclick: () => draw(true) }, `ほか ${items.length - WAIT_SHOWN} 件を表示`) : null);
+        draw(false);
+        return box;
+      };
+      const sharedLine = shared.length ? h('div.wait-shared', h('span.muted', `${from} 全体宛て ${shared.length}:`),
+        shared.map((w) => h('button.wait-id.mono', { type: 'button', title: `${w.from} · ${w.note}`, onclick: () => open(w) }, w.letter))) : null;
+      if (!qs.length && !ls.length) {
+        return h('div.card.waiting-card.calm', h('div.card-title', icon(ICONS.question, { size: 15 }), `${p.name} を待っているもの`),
+          h('div.muted.wait-none', '開いている問いも、まだ返事を書いていない手紙もありません'), sharedLine);
+      }
+      const sharedQs = qs.filter((w) => w.shared).length;
+      return h('div.card.waiting-card',
+        h('div.card-title', icon(ICONS.question, { size: 15 }), `${p.name} を待っているもの`),
+        h('div.wait-head', h('b', `開いている問い ${qs.length}`), sharedQs ? h('span.muted', `うち ${from} 全体宛て ${sharedQs}`) : null),
+        qs.length ? list(qs, (w) => w.question) : h('div.muted.wait-none', 'なし'),
+        h('div.wait-head', h('b', `まだ返事を書いていない手紙 ${ls.length}`)),
+        ls.length ? list(ls, (w) => w.note) : h('div.muted.wait-none', 'なし'),
+        sharedLine);
+    }
+
     function profile(name) {
       const p = data.people.find((x) => x.name === name);
       if (!p) { mount(ctx.el, h('div.page', empty(`${name} は見つかりません`))); return; }
@@ -83,7 +121,6 @@ export default {
       const st = status(p, total);
       const mine = data.letters.filter((l) => l.person === name);
       const toMe = data.letters.filter((l) => l.recipient === name);
-      const waiting = data.open.filter((o) => o.to === name);
 
       const pairs = new Map();
       for (const l of mine) pairs.set(l.recipient, (pairs.get(l.recipient) || 0) + 1);
@@ -107,6 +144,7 @@ export default {
             h('div.profile-name', p.name, pill(st.label, { tone: st.tone })),
             h('div.profile-sub', `from: ${p.from}`, p.prefix ? ` · ID接頭辞 ${p.prefix}` : '', p.registered ? '' : ' · 名前簿に未登録'),
             p.origin ? h('div.profile-origin', p.origin) : null)),
+        waitingCard(p),
         h('div.grid.grid-kpi',
           kpi('書いた手紙', String(p.sent), { sub: p.first ? `${p.first} 〜 ${p.last}` : '', onClick: () => app.go('letters', [], { p: name }) }),
           kpi('受けた手紙', String(p.received)),
@@ -128,10 +166,6 @@ export default {
             tipAt: (i, v) => letterTip(mine[i], [['本文', `${v} 字`]]),
             onPick: (i) => app.go('letters', [letterKey(mine[i])]),
           }) : h('div.muted', 'データ不足'))),
-        waiting.length ? h('div.card.profile-block',
-          h('div.card-title', icon(ICONS.question, { size: 15 }), `${name} の答えを待つ問い（${waiting.length}）`),
-          waiting.slice(0, 20).map((o) => h('button.wait-row', { type: 'button', onclick: () => app.go('questions', [o.letter], { to: name }) },
-            avatar(o.from, { size: 'sm' }), h('span.wait-q', o.question), h('span.mono.muted', o.letter)))) : null,
         h('div.card.profile-block',
           h('div.card-title', `最近の手紙（${mine.length} 通中 ${Math.min(12, mine.length)}）`),
           mine.slice(-12).reverse().map((l) => h('button.recent-row', { type: 'button', onclick: () => app.go('letters', [letterKey(l)]) }, letterRow(l))))));

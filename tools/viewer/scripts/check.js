@@ -113,6 +113,19 @@ function python(args) {
     }
     const listed = python(['--list']).split('\n').filter((l) => l.trim()).length;
     ok(listed === L.letters.length, 'letter count matches render.py --list', `${L.letters.length} vs ${listed}`);
+    // 不在票: per-person waiting lists match render.py --to
+    const bad = [];
+    const registered = L.people.filter((p) => p.registered);
+    for (const p of registered) {
+      const t = python(['--to', p.name]) || '';
+      const num = (re) => Number((t.match(re) || [])[1] || 0);
+      const want = [num(/開いている問い (\d+)/), num(/まだ返事を書いていない手紙 (\d+)/), num(/全体宛て (\d+):/)];
+      const got = [p.waitQuestions.length, p.waitLetters.length, p.waitShared.length];
+      const ids = [...t.matchAll(/^ {2}([A-Za-z][\w-]*\d+)\s/gm)].map((m) => m[1]).join(',');
+      const gotIds = [...p.waitQuestions, ...p.waitLetters].map((w) => w.letter).join(',');
+      if (want.join() !== got.join() || ids !== gotIds) bad.push(`${p.name} ${got} vs ${want}`);
+    }
+    ok(bad.length === 0, `waiting per person matches render.py --to: ${registered.length} people`, bad.join('; '));
   }
   console.log(`letters ${L.letters.length}, threads ${L.threads.length}, people ${L.people.length}, open ${L.open.length}, away ${L.away.length}, parse errors ${L.errors.length}`);
   process.exit(failed ? 1 : 0);

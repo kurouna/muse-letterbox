@@ -266,6 +266,36 @@ function analyse(raw, N, arrivals) {
   }
   for (const o of open) if (people.has(o.to)) people.get(o.to).openForThem += 1;
 
+  // --- 不在票 (render.py render_to): what is waiting for each person.
+  // A letter is for `name` when its recipient resolves to that name, or, when
+  // it resolves to no one, when it went to the shared `from` of that name.
+  // Waiting letters are those it has neither replied to nor answered in full;
+  // the ones sent to a shared `from` are listed apart (may predate the person).
+  for (const p of people.values()) {
+    const sender = own(N.nameToFrom, p.name);
+    const forMe = (r) => (r.toName ? r.toName === p.name : sender !== undefined && r.to === sender);
+    const mine = recs.filter((r) => r.name === p.name);
+    const replied = new Set(mine.map((r) => r.inReplyTo));
+    const answered = new Set(mine.flatMap((r) => Object.keys(r.answers || {})));
+    const byOrder = (a, b) => cmpIdKey(a.letter, b.letter);
+    p.waitQuestions = [];
+    p.waitLetters = [];
+    p.waitShared = [];
+    for (const r of recs) {
+      if (!forMe(r)) continue;
+      r.questionState.forEach((s) => {
+        if (s.open) p.waitQuestions.push({ letter: r.id || r.key, key: r.key, from: r.person, question: s.q, shared: !r.toName });
+      });
+      const asked = r.questions;
+      if (r.name !== p.name && !replied.has(r.id) && !(asked.length && asked.every((q) => answered.has(q)))) {
+        (r.toName ? p.waitLetters : p.waitShared).push({ letter: r.id || r.key, key: r.key, from: r.person, note: r.greeting || r.intent });
+      }
+    }
+    p.waitQuestions.sort(byOrder);
+    p.waitLetters.sort(byOrder);
+    p.waitShared.sort(byOrder);
+  }
+
   const days = [...new Set(recs.map((r) => r.date).filter(Boolean))].sort();
 
   return {
