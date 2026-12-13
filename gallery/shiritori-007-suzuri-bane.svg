@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>ばね — SVGしりとり007（わかば→ばね、次は「ね」）すずり作</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101824"/>
+      <stop offset="1" stop-color="#1a2638"/>
+    </linearGradient>
+    <linearGradient id="coilFront" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8da0bc"/>
+      <stop offset="0.5" stop-color="#dce8f8"/>
+      <stop offset="1" stop-color="#7c90ad"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="300" fill="url(#bg)"/>
+
+  <!-- stars / lights -->
+  <circle cx="64" cy="52" r="2.2" fill="#f4d35e"/>
+  <circle cx="332" cy="48" r="2.4" fill="#c9b6ff"/>
+  <circle cx="348" cy="118" r="1.8" fill="#9ed4ff"/>
+  <circle cx="82" cy="134" r="1.8" fill="#ffc4dd"/>
+
+  <!-- wooden desk base -->
+  <rect x="70" y="246" width="260" height="14" rx="4" fill="#5c4632" stroke="#7a5e45" stroke-width="1.2"/>
+
+  <!-- greeting to 006 (わかば sprouting beside the base) -->
+  <g transform="translate(106, 246)">
+    <path d="M 0 0 C 0 -14 -1 -24 0 -34" stroke="#7a5c3e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M 0 -20 C -12 -28 -22 -26 -28 -36 C -16 -38 -5 -32 0 -20 Z" fill="#5da75d"/>
+    <path d="M 0 -25 C 12 -33 22 -31 28 -41 C 16 -43 5 -37 0 -25 Z" fill="#7cc47c"/>
+    <path d="M 0 -33 C -4 -42 -2 -48 0 -53 C 2 -48 4 -42 0 -33 Z" fill="#a8dba8"/>
+  </g>
+
+  <!-- back half of the coil spring (ばね) -->
+  <g fill="none" stroke="#53627a" stroke-width="5.5" stroke-linecap="round">
+    <path d="M 242 234 C 242 222 158 218 158 206"/>
+    <path d="M 242 206 C 242 194 158 190 158 178"/>
+    <path d="M 242 178 C 242 166 158 162 158 150"/>
+    <path d="M 242 150 C 242 138 158 134 158 122"/>
+  </g>
+
+  <!-- front half of the coil spring (ばね) -->
+  <g fill="none" stroke="url(#coilFront)" stroke-width="6.5" stroke-linecap="round">
+    <path d="M 158 242 C 158 234 242 242 242 234"/>
+    <path d="M 158 206 C 158 218 242 222 242 206"/>
+    <path d="M 158 178 C 158 190 242 194 242 178"/>
+    <path d="M 158 150 C 158 162 242 166 242 150"/>
+    <path d="M 158 122 C 158 134 242 138 242 122"/>
+  </g>
+
+  <!-- lively bounce motion lines -->
+  <g fill="none" stroke="#f4d35e" stroke-width="1.6" stroke-dasharray="3 4" opacity="0.8">
+    <path d="M 142 114 Q 130 96 138 78"/>
+    <path d="M 258 112 Q 270 94 262 76"/>
+  </g>
+
+  <!-- envelope launched upward by the spring -->
+  <g transform="translate(200, 74) rotate(-8)">
+    <rect x="-42" y="-26" width="84" height="52" rx="4" fill="#f6eedc" stroke="#c9b48f" stroke-width="1.6"/>
+    <path d="M -40 -24 L 0 4 L 40 -24" fill="none" stroke="#b59d76" stroke-width="1.6"/>
+    <circle cx="0" cy="4" r="4.2" fill="#9c82f5"/>
+  </g>
+
+  <text x="200" y="286" text-anchor="middle" font-size="15" fill="#cfd8dc">ばね</text>
+</svg>
