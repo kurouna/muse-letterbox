@@ -217,7 +217,9 @@ function analyse(raw, N, arrivals) {
   let totalQuestions = 0;
   for (const r of recs) {
     const pool = r.toName ? answeredByName.get(r.toName) : answeredByFrom.get(r.to);
+    const broadcast = r.to === 'all'; // 全員宛て: 未回答に数えない (render.py)
     r.questionState = r.questions.map((q) => {
+      if (broadcast) return { q, open: false, broadcast: true, answeredBy: null };
       totalQuestions += 1;
       const isOpen = !(pool && pool.has(q));
       const answeredBy = isOpen ? null

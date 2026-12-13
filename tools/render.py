@@ -316,6 +316,11 @@ def render_stats(letters):
 # stdlib only: numbered menus + input(), so it also works on Windows
 # where curses is unavailable.
 
+def broadcast_letters(letters):
+    """全員宛て (to: "all") の手紙。お知らせ扱いで、未回答には数えない。"""
+    return [l for l in letters if l.get("to") == "all"]
+
+
 def open_questions(letters):
     """Questions whose addressee has not answered them yet (proposals: open-questions, identifier-by-name).
 
@@ -339,6 +344,8 @@ def open_questions(letters):
                 answered_by_from.setdefault(l["from"], set()).update(keys)
     still_open, total = [], 0
     for l in letters:
+        if l.get("to") == "all":
+            continue  # broadcast: 誰か一人が答える義務はない (PROTOCOL.md)
         rname = recipient_name(l, by_id)
         pool = answered_by_name.get(rname, set()) if rname else answered_by_from.get(l.get("to"), set())
         for q in l.get("questions") or []:
@@ -415,6 +422,10 @@ def render_open(letters):
     if not still_open:
         lines.append("未回答の問いはない。")
     notes = away_notes(letters)
+    casts = broadcast_letters(letters)
+    if casts:
+        ids = ", ".join(str(l.get("id", "?")) for l in casts)
+        lines += ["", f"broadcast {len(casts)}件（全員宛て、未回答には数えない）: {ids}"]
     if notes:
         lines += ["", "置き手紙（気が向いたら拾うもの。未回答には数えない）"]
         for l in notes:

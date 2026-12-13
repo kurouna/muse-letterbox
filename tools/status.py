@@ -52,6 +52,11 @@ def main(argv):
     for l, q in waiting:
         print(f"   {l.get('id','?'):>4} {R.sender_name(l) or l.get('from','?')}: {q}")
 
+    casts = R.broadcast_letters(letters)
+    if casts:
+        ids = ", ".join(str(l.get("id", "?")) for l in casts)
+        print(f"\n📣 broadcast {len(casts)}件（全員宛て、答える義務はない）: {ids}")
+
     replied = {l.get("in_reply_to") for l in mine}
     answered_keys = set()
     for l in mine:
