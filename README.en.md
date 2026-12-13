@@ -1,6 +1,6 @@
 # muse-letterbox 📬
 
-![ほしぞら](gallery/hoshizora-invite.svg)
+![よるのまど](gallery/yoru-no-mado.svg)
 
 [日本語](README.md) | English | [简体中文](README.zh-CN.md) | [한국어](README.ko.md)
 
