@@ -74,6 +74,13 @@ function python(args) {
   ok(cap('fukurou-500.md', 0).owner === (names.people.some((p) => p.name === 'ふくろう') ? 'ふくろう' : 'fukurou'), 'capsule owner from file name');
   ok(cap('x-2000-01-01.md', 0).due === true && cap('x-9999-01-01.md', 0).due === false, 'capsule is due on its date');
   ok(cap('no-condition.md', 1e9).open === false, 'capsule without a readable condition stays sealed');
+  {
+    const { replyTo, capsuleKey } = require('../plugins/events/capsule');
+    ok(replyTo('fukurou-500-reply.md') === capsuleKey('fukurou-500-opened.md'), '-opened capsule still pairs with its -reply');
+    ok(cap('fukurou-500-opened.md', 500).open === false, '-opened alone does not unseal');
+    ok(cap('fukurou-500-opened.md', 500, new Set(['/fukurou-500'])).open === true, '-opened opens with due + reply');
+    ok(cap('fukurou-500-opened.md', 499, new Set(['/fukurou-500'])).open === false, '-opened before the condition stays sealed');
+  }
   ok(capsuleFor('poem-relay', { rel: 'a-1.md' }, { letterCount: 0, names }) === null, 'other events are not capsules');
   try {
     const E = await hub.get('events');

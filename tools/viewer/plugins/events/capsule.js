@@ -13,6 +13,9 @@
 // "due", but it is opened only when its owner puts the reply next to it,
 // <name>-<condition>-reply.md. Until then — and for an owner who is away,
 // with no time limit — it stays sealed. The reply is the "opened" mark.
+// After opening, the owner may rename the capsule itself to
+// <name>-<condition>-opened.md; the suffix alone never unseals anything —
+// due + reply are still required, so a stray rename cannot leak a capsule.
 
 const SEALED_DIRS = new Set(['time-capsule']);
 
@@ -78,10 +81,11 @@ function today() {
 }
 
 const REPLY = /-reply$/i;
+const OPENED = /-opened$/i;
 const stemOf = (rel) => rel.split('/').pop().replace(/\.[^.]+$/, '');
 const dirOf = (rel) => rel.split('/').slice(0, -1).join('/');
 /** The key that pairs a capsule with its reply: folder + stem, case folded. */
-const capsuleKey = (rel) => `${dirOf(rel)}/${stemOf(rel)}`.toLowerCase();
+const capsuleKey = (rel) => `${dirOf(rel)}/${stemOf(rel).replace(OPENED, '')}`.toLowerCase();
 /** "shiori-500-reply.md" → the key of the capsule it answers, else null. Only .md replies count. */
 const replyTo = (rel) => (/\.md$/i.test(rel) && REPLY.test(stemOf(rel)) ? capsuleKey(rel).replace(REPLY, '') : null);
 
@@ -97,13 +101,14 @@ function capsuleFor(stem, entry, { letterCount, names, replies = new Set() }) {
   if (!SEALED_DIRS.has(stem)) return null;
   const fileStem = stemOf(entry.rel);
   if (/^readme$/i.test(fileStem) || replyTo(entry.rel)) return null;
-  const cond = readCondition(fileStem);
+  const renamed = OPENED.test(fileStem);
+  const cond = readCondition(fileStem.replace(OPENED, ''));
   const now = cond.kind === 'date' ? today() : letterCount;
   const due = cond.kind === 'letters' ? letterCount >= cond.at
     : cond.kind === 'date' ? now >= cond.at : false;
   const replied = replies.has(capsuleKey(entry.rel));
   const open = due && replied;
-  return { owner: ownerOf(cond.slug, names), kind: cond.kind, at: cond.at, now, due, replied, open, state: open ? 'open' : due ? 'due' : replied ? 'early' : 'sealed' };
+  return { owner: ownerOf(cond.slug, names), kind: cond.kind, at: cond.at, now, due, replied, renamed, open, state: open ? 'open' : due ? 'due' : replied ? 'early' : 'sealed' };
 }
 
 module.exports = { SEALED_DIRS, capsuleFor, capsuleKey, replyTo, romaji, fold, readCondition };

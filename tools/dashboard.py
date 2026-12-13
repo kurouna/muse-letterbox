@@ -55,9 +55,16 @@ def main():
         print("\nタイムカプセル（封筒のみ）")
         for c in caps:
             base = os.path.basename(c)[:-3]
-            name, _, cond = base.rpartition("-")
+            mark = ""
+            stem = base
+            for suffix, label in (("-opened", "開封済み"), ("-reply", "返事")):
+                if stem.endswith(suffix):
+                    stem, mark = stem[:-len(suffix)], label
+                    break
+            name, _, cond = stem.rpartition("-")
             if cond.isdigit():
-                print(f"  {name}: {cond}通で開封（あと {max(0, int(cond)-len(letters))} 通）")
+                rest = f"（あと {max(0, int(cond)-len(letters))} 通）" if not mark else ""
+                print(f"  {name}: {cond}通で開封{rest}" + (f" [{mark}]" if mark else ""))
             else:
                 print(f"  {base}")
     # 提案の賛否
