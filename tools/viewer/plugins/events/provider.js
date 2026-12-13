@@ -4,7 +4,7 @@
 // in events/<name>/**.
 // Time capsules (capsule.js) are not read at all until they open.
 
-const { SEALED_DIRS, capsuleFor, replyTo } = require('./capsule');
+const { SEALED_DIRS, capsuleFor, capsuleKey, replyTo } = require('./capsule');
 
 function sections(readme) {
   const state = {};
@@ -38,12 +38,12 @@ module.exports = {
       const states = sections(readme);
       const list = [];
       const files = await ctx.repo.listDir('events');
-      const mdStems = new Set(files.filter((f) => !f.dir && f.name.endsWith('.md')).map((f) => f.name.replace(/\.md$/, '')));
+      const mdStems = new Set(files.filter((f) => !f.dir && f.name.endsWith('.md')).map((f) => f.name.replace(/\.md$/, '').toLowerCase()));
       // An event is events/<name>.md, or a folder events/<name>/ without one
       // (operations-review keeps only dated agenda files).
       const sources = [
         ...files.filter((f) => !f.dir && f.name.endsWith('.md') && f.name !== 'README.md').map((f) => ({ f, stem: f.name.replace(/\.md$/, '') })),
-        ...files.filter((f) => f.dir && !mdStems.has(f.name) && !f.name.startsWith('.')).map((f) => ({ f, stem: f.name, folder: true })),
+        ...files.filter((f) => f.dir && !mdStems.has(f.name.toLowerCase()) && !f.name.startsWith('.') && !/\.md$/i.test(f.name)).map((f) => ({ f, stem: f.name, folder: true })),
       ];
       for (const { f, stem, folder } of sources) {
         if (!stem || stem.startsWith('.')) continue; // "...md" would walk events/.. — the whole repo
@@ -52,32 +52,41 @@ module.exports = {
         if (folder && !found.length) continue;
         const sealedDir = SEALED_DIRS.has(stem);
         const rels = found.map((e) => e.path.slice(`events/${stem}/`.length));
-        // Replies sit next to their capsule: <name>-<cond>-reply.md.
-        const replyFor = new Map();
-        if (sealedDir) rels.forEach((rel, i) => { const to = replyTo(rel); if (to) replyFor.set(to, found[i]); });
-        const capsuleStems = new Set(rels.map((rel) => rel.split('/').pop().replace(/\.[^.]+$/, '')));
-        const replies = new Set([...replyFor.keys()].filter((k) => capsuleStems.has(k)));
+        // Replies sit next to their capsule: <name>-<cond>-reply.md (same folder).
+        const replyFor = new Map(); // capsule key -> [reply files]
+        if (sealedDir) rels.forEach((rel, i) => { const to = replyTo(rel); if (to) replyFor.set(to, [...(replyFor.get(to) || []), found[i]]); });
+        const capsuleKeys = new Set(rels.filter((rel) => !replyTo(rel)).map(capsuleKey));
+        const replies = new Set([...replyFor.keys()].filter((k) => capsuleKeys.has(k)));
         const [letters, names] = sealedDir ? await Promise.all([ctx.get('letters'), ctx.get('names')]) : [];
         const entries = [];
         for (const [i, e] of found.entries()) {
           const rel = rels[i];
           const fileStem = e.name.replace(/\.[^.]+$/, '');
-          if (sealedDir && replies.has(replyTo(rel) || '\0')) continue; // shown with its capsule
+          const to = sealedDir ? replyTo(rel) : null;
+          if (to && replies.has(to)) continue; // shown with its capsule
+          if (to) {
+            // A reply with no capsule next to it (typo, wrong folder): in a
+            // sealed folder nothing is read unless it belongs to an open capsule.
+            entries.push({ path: e.path, rel, group: '', author: fileStem, date: null, data: null, text: null, error: null, capsule: null, orphanReply: true });
+            continue;
+          }
           const capsule = sealedDir ? capsuleFor(stem, { rel }, { letterCount: letters.letters.length, names, replies }) : null;
           if (capsule && !capsule.open) {
             // Sealed or due: the file (and any reply) is not read, so its words can't reach the window.
             entries.push({ path: e.path, rel, group: '', author: capsule.owner, date: null, data: null, text: null, error: null, capsule });
             continue;
           }
-          let data = null; let raw = null; let error = null; let reply = null;
+          let data = null; let raw = null; let error = null;
           try {
             raw = await ctx.repo.readText(e.path);
             if (e.name.endsWith('.json')) data = JSON.parse(raw);
-            if (capsule && replyFor.has(fileStem)) {
-              const r = replyFor.get(fileStem);
-              reply = { path: r.path, rel: r.path.slice(`events/${stem}/`.length), text: await ctx.repo.readText(r.path) };
-            }
           } catch (err) { error = err.message; }
+          const reply = [];
+          for (const r of (capsule && replyFor.get(capsuleKey(rel))) || []) {
+            const item = { path: r.path, rel: r.path.slice(`events/${stem}/`.length), text: null, error: null };
+            try { item.text = await ctx.repo.readText(r.path); } catch (err) { item.error = err.message; }
+            reply.push(item);
+          }
           entries.push({
             path: e.path,
             rel,
@@ -88,7 +97,7 @@ module.exports = {
             text: data ? null : raw,
             error,
             capsule,
-            reply,
+            reply: reply.length ? reply : null,
           });
         }
         const st = states[folder ? `${stem}/` : f.name] || states[stem] || null;
@@ -102,7 +111,7 @@ module.exports = {
           summary: st?.summary || (folder ? `events/${stem}/ のファイル ${entries.length} 件${firstMd ? ` — ${firstParagraph(firstMd.text).slice(0, 100)}` : ''}` : firstParagraph(text).slice(0, 140)),
           text,
           entries,
-          participants: [...new Set(entries.map((e) => e.author))],
+          participants: [...new Set(entries.filter((e) => !e.orphanReply).map((e) => e.author))],
           capsules: sealedDir,
           folder: Boolean(folder),
           mtimeMs: f.mtimeMs,

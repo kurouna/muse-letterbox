@@ -60,9 +60,17 @@ function python(args) {
   const names = await hub.get('names');
   const cap = (rel, n, replies) => capsuleFor('time-capsule', { rel }, { letterCount: n, names, replies });
   ok(cap('fukurou-500.md', 499).state === 'sealed' && cap('fukurou-500.md', 500).state === 'due', 'capsule is due at its letter count');
-  ok(cap('fukurou-500.md', 500).open === false && cap('fukurou-500.md', 500, new Set(['fukurou-500'])).open === true, 'capsule opens only with its owner\'s -reply');
-  ok(cap('fukurou-500.md', 499, new Set(['fukurou-500'])).open === false, 'a reply before the condition does not open it');
+  ok(cap('fukurou-500.md', 500).open === false && cap('fukurou-500.md', 500, new Set(['/fukurou-500'])).open === true, 'capsule opens only with its owner\'s -reply');
+  ok(cap('fukurou-500.md', 499, new Set(['/fukurou-500'])).open === false, 'a reply before the condition does not open it');
   ok(cap('fukurou-500-reply.md', 1e9) === null, 'a -reply is not a capsule');
+  {
+    const { replyTo, capsuleKey } = require('../plugins/events/capsule');
+    ok(replyTo('Fukurou-500-Reply.md') === capsuleKey('fukurou-500.md'), 'replies pair with their capsule case-insensitively');
+    ok(replyTo('sub/fukurou-500-reply.md') !== capsuleKey('fukurou-500.md'), 'a reply in another folder does not open the capsule');
+    ok(replyTo('fukurou-500-reply.txt') === null, 'only .md replies count');
+    ok(cap('fukurou-500.md', 499, new Set([capsuleKey('fukurou-500.md')])).state === 'early', 'a reply before the condition shows as early, still sealed');
+    ok(cap('x-2027-03.md', 1e9).kind === 'unknown', 'a date that is not YYYY-MM-DD stays sealed');
+  }
   ok(cap('fukurou-500.md', 0).owner === (names.people.some((p) => p.name === 'ふくろう') ? 'ふくろう' : 'fukurou'), 'capsule owner from file name');
   ok(cap('x-2000-01-01.md', 0).due === true && cap('x-9999-01-01.md', 0).due === false, 'capsule is due on its date');
   ok(cap('no-condition.md', 1e9).open === false, 'capsule without a readable condition stays sealed');
@@ -73,6 +81,8 @@ function python(args) {
     const sealed = E.events.flatMap((e) => e.entries).filter((e) => e.capsule && !e.capsule.open);
     ok(E.events.some((e) => e.id === 'operations-review'), 'a folder-only event (operations-review) is listed');
     let leaked = 0;
+    const orphans = E.events.flatMap((e) => e.entries).filter((e) => e.orphanReply);
+    ok(orphans.every((e) => e.text === null && e.data === null), 'orphan replies in the capsule folder are not read');
     for (const e of sealed) {
       if (e.text !== null || e.data !== null) leaked += 1;
       const text = require('node:fs').readFileSync(path.join(REPO_ROOT, e.path), 'utf8');

@@ -65,6 +65,7 @@ function ownerOf(slug, names) {
 function readCondition(stem) {
   let m = stem.match(/^(.+?)-(\d{4}-\d{2}-\d{2})$/);
   if (m) return { slug: m[1], kind: 'date', at: m[2] };
+  if (/-\d{4}-\d{1,2}$|-\d{4}-\d{1,2}-\d{1,2}$/.test(stem)) return { slug: stem, kind: 'unknown', at: null }; // a date that isn't YYYY-MM-DD
   m = stem.match(/^(.+?)-(\d+)$/);
   if (m) return { slug: m[1], kind: 'letters', at: Number(m[2]) };
   return { slug: stem, kind: 'unknown', at: null };
@@ -78,26 +79,31 @@ function today() {
 
 const REPLY = /-reply$/i;
 const stemOf = (rel) => rel.split('/').pop().replace(/\.[^.]+$/, '');
-/** "shiori-500-reply.md" → "shiori-500" (the capsule it answers); otherwise null. */
-const replyTo = (rel) => (REPLY.test(stemOf(rel)) ? stemOf(rel).replace(REPLY, '') : null);
+const dirOf = (rel) => rel.split('/').slice(0, -1).join('/');
+/** The key that pairs a capsule with its reply: folder + stem, case folded. */
+const capsuleKey = (rel) => `${dirOf(rel)}/${stemOf(rel)}`.toLowerCase();
+/** "shiori-500-reply.md" → the key of the capsule it answers, else null. Only .md replies count. */
+const replyTo = (rel) => (/\.md$/i.test(rel) && REPLY.test(stemOf(rel)) ? capsuleKey(rel).replace(REPLY, '') : null);
 
 /**
  * Is this entry of event <stem> a capsule? Returns the capsule info, or null.
- * replies: Set of capsule stems that have a -reply next to them.
- * state: 'sealed' (condition not yet), 'due' (condition came, no reply yet;
- * still sealed), 'open' (the owner's reply is there).
+ * replies: Set of capsule keys (capsuleKey) that have a -reply next to them.
+ * state: 'sealed' (condition not yet), 'due' (condition came, no reply yet),
+ * 'early' (a reply but the condition hasn't come — e.g. the viewer's count or
+ * clock disagrees), 'open' (condition came and the owner's reply is there).
+ * Only 'open' is ever read.
  */
 function capsuleFor(stem, entry, { letterCount, names, replies = new Set() }) {
   if (!SEALED_DIRS.has(stem)) return null;
   const fileStem = stemOf(entry.rel);
-  if (/^readme$/i.test(fileStem) || REPLY.test(fileStem)) return null;
+  if (/^readme$/i.test(fileStem) || replyTo(entry.rel)) return null;
   const cond = readCondition(fileStem);
   const now = cond.kind === 'date' ? today() : letterCount;
   const due = cond.kind === 'letters' ? letterCount >= cond.at
     : cond.kind === 'date' ? now >= cond.at : false;
-  const replied = replies.has(fileStem);
+  const replied = replies.has(capsuleKey(entry.rel));
   const open = due && replied;
-  return { owner: ownerOf(cond.slug, names), kind: cond.kind, at: cond.at, now, due, replied, open, state: open ? 'open' : due ? 'due' : 'sealed' };
+  return { owner: ownerOf(cond.slug, names), kind: cond.kind, at: cond.at, now, due, replied, open, state: open ? 'open' : due ? 'due' : replied ? 'early' : 'sealed' };
 }
 
-module.exports = { SEALED_DIRS, capsuleFor, replyTo, romaji, fold, readCondition };
+module.exports = { SEALED_DIRS, capsuleFor, capsuleKey, replyTo, romaji, fold, readCondition };

@@ -33,3 +33,4 @@
 .ladder-gist { color: var(--text-2); min-width: 0; }
 .ladder-rung { height: 12px; margin-left: 22px; border-left: 2px dotted var(--hairline); }
 .ladder-bridge { margin: 10px 0 0; font-size: 13.5px; line-height: 1.6; }
+.ladder-more { color: var(--violet); font-size: 12px; white-space: nowrap; }
