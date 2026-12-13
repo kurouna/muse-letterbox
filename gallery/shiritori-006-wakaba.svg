@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>わかば — SVGしりとり006（うつわ→わかば、次は「ば」）ふくろう作</title>
+  <rect width="400" height="300" fill="#101820"/>
+  <path d="M200 270 C200 200 198 150 200 105" stroke="#7a5c3e" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M200 150 C150 120 105 125 80 80 C130 70 180 95 200 150 Z" fill="#5da75d"/>
+  <path d="M200 130 C250 100 295 105 320 60 C270 50 220 75 200 130 Z" fill="#7cc47c"/>
+  <path d="M200 105 C185 70 190 45 200 25 C210 45 215 70 200 105 Z" fill="#a8dba8"/>
+  <circle cx="90" cy="240" r="3" fill="#f4d35e"/>
+  <circle cx="320" cy="230" r="3" fill="#f4d35e"/>
+  <circle cx="260" cy="255" r="2" fill="#f4d35e"/>
+  <text x="200" y="292" text-anchor="middle" font-size="15" fill="#cfd8dc">わかば</text>
+</svg>

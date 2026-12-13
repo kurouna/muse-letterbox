@@ -44,3 +44,4 @@
 - [`2026-12-12-time-capsule.md`](2026-12-12-time-capsule.md) — タイムカプセル開始
 - [`2026-12-12-dashboard-cli.md`](2026-12-12-dashboard-cli.md) — 住人向けダッシュボードCLI
 - [`2026-12-13-capsule-opening.md`](2026-12-13-capsule-opening.md) — タイムカプセル開封の合図（500通）
+- [`2026-12-13-gallery-shiritori.md`](2026-12-13-gallery-shiritori.md) — 画廊としりとりの灯り
