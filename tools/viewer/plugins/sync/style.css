@@ -15,3 +15,8 @@
 .sync-auto:hover { color: var(--text-2); }
 .sync-auto.on::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); opacity: .8; }
 .sync-auto:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sync-pill.off-main { border-color: color-mix(in srgb, var(--red) 50%, transparent); color: var(--red); cursor: pointer; }
+.sync-pill.off-main .sync-dot { background: var(--red); animation: sync-pulse-red 1.6s ease-in-out infinite; }
+@keyframes sync-pulse-red { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--red) 15%, transparent); } }
+.status-item.off-main { color: var(--red); }
+@media (prefers-reduced-motion: reduce) { .sync-pill.off-main .sync-dot { animation: none; } }

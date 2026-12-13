@@ -4,6 +4,11 @@
 // Auto update: every few minutes `git fetch`; if the remote moved ahead and
 // the local branch has nothing of its own, `git pull --ff-only` follows.
 // Toggle from the status bar or the palette (stored in localStorage).
+//
+// Off the default branch: a checkout left on another branch (a letter PR's
+// branch, say) pulls only that branch, so the data quietly falls behind main.
+// The pill then says how far behind main it is; the viewer never switches
+// branches itself (other sessions may be using that checkout).
 
 const AUTO_KEY = 'lb.sync.auto';          // 'off' turns auto update off
 const MINUTES_KEY = 'lb.sync.minutes';    // check interval, 1..60 (default 5)
@@ -16,9 +21,11 @@ export default {
     let checking = false;
     let last = null;
     let smoke = false;
+    let infoKnown = false; // no warning toast before we know this isn't a smoke run
     let lastCheck = 0;
     let fetchError = null;
     let failedUpstream = null; // an auto pull failed for this remote head: don't retry until it moves
+    let warnedBranch = null;   // the off-main warning is shown once per branch, then lives in the pill
 
     const autoOn = () => localStorage.getItem(AUTO_KEY) !== 'off';
     const minutes = () => {
@@ -29,7 +36,20 @@ export default {
 
     const dot = h('span.sync-dot');
     const label = h('span.sync-label', '確認中…');
-    const pill = h('div.sync-pill', { title: 'リポジトリの状態' }, dot, label);
+    const pill = h('div.sync-pill', { title: 'リポジトリの状態', onclick: () => { if (lagging(last)) warnOffMain(last); } }, dot, label);
+
+    const lagging = (s) => Boolean(s?.available && s.onDefault === false && s.mainBehind > 0);
+    const offMainDetail = (s) => [
+      `いまのブランチ: ${s.branch}${s.upstreamName ? `（追跡先 ${s.upstreamName}）` : '（追跡先なし）'}`,
+      `「最新にする」はこのブランチの追跡先から取り込むだけで、${s.defaultBranch} には切り替えません。`,
+      `${s.defaultBranch} に切り替えるには、リポジトリで:`,
+      `  git switch ${s.defaultBranch}`,
+      '  git pull --ff-only',
+    ].join('\n');
+    function warnOffMain(s) {
+      warnedBranch = s.branch;
+      app.toast(`表示中のデータは ${s.defaultBranch} より ${s.mainBehind} 件古いです`, { kind: 'warn', detail: offMainDetail(s), timeout: 12000 });
+    }
     const btnIcon = icon(ICONS.pull, { size: 16 });
     const btn = h('button.btn.btn-accent.sync-btn', { type: 'button', title: 'git pull で最新にする (F5 / Ctrl+R)', onclick: () => pull() },
       btnIcon, h('span', '最新にする'));
@@ -59,6 +79,7 @@ export default {
         last = s;
         app.bus.emit('git:status', s);
         draw(s);
+        if (lagging(s) && warnedBranch !== s.branch && infoKnown && !smoke) warnOffMain(s);
       } catch (e) {
         draw({ available: false, error: e.message });
       }
@@ -75,7 +96,14 @@ export default {
       }
       branchEl.lastChild.textContent = ` ${s.branch} @ ${s.head}`;
       branchEl.title = s.lastSubject ? `最新コミット: ${s.lastSubject}` : '';
-      if (s.behind) {
+      branchEl.classList.toggle('off-main', s.onDefault === false);
+      if (lagging(s)) {
+        pill.classList.add('off-main');
+        label.textContent = `${s.defaultBranch} から ${s.mainBehind} 件遅れ`;
+        pill.title = `${s.defaultBranch} ではなく ${s.branch} ブランチを表示しています。${s.defaultBranch} より ${s.mainBehind} コミット古いデータです（クリックで詳しく）\n${offMainDetail(s)}`;
+        if (s.behind) pill.title += `\n追跡先 ${s.upstreamName} からも ${s.behind} コミット遅れ`;
+        if (s.ahead) pill.title += `\n追跡先 ${s.upstreamName || ''} にないコミット ${s.ahead} 件`;
+      } else if (s.behind) {
         pill.classList.add('behind');
         label.textContent = `${s.behind} 件遅れ`;
         pill.title = `追跡先より ${s.behind} コミット遅れています${lastCheck ? `（${hhmm(lastCheck)} に fetch した時点）` : '（最後に fetch した時点）'}`;
@@ -83,12 +111,13 @@ export default {
       } else if (s.ahead) {
         pill.classList.add('ahead');
         label.textContent = `${s.ahead} 件先行`;
-        pill.title = 'ローカルに未プッシュのコミットがあります';
+        pill.title = `追跡先 ${s.upstreamName || ''} にないコミットがローカルに ${s.ahead} 件あります（未 push）。「最新にする」では消えません`;
       } else {
         pill.classList.add('ok');
         label.textContent = s.behind === null ? '追跡先なし' : '同期済み';
         pill.title = s.lastAt ? `最新コミット ${fmt.dateTime(s.lastAt)}` : '';
       }
+      if (s.onDefault === false && !lagging(s)) pill.title += `\nいまのブランチ: ${s.branch}（${s.defaultBranch} ではありません）`;
       if (s.dirty) pill.title += `\n未コミットの変更 ${s.dirty} 件`;
       if (failedUpstream && failedUpstream === s.upstream) pill.title += '\n自動 pull に失敗したため、この更新は手動で取り込んでください';
     }
@@ -114,7 +143,11 @@ export default {
         }
         failedUpstream = null;
         if (!r.changed) {
-          if (!auto) app.toast(r.message, { kind: 'ok', timeout: 2000 });
+          if (!auto) {
+            const st = await app.git.status().catch(() => null);
+            if (lagging(st)) warnOffMain(st);
+            else app.toast(r.message, { kind: 'ok', timeout: 2000 });
+          }
           return;
         }
         const after = await app.data.get('letters');
@@ -156,6 +189,8 @@ export default {
         const s = last || {};
         if (r.ok && s.available && s.behind > 0 && !s.ahead && (manual || s.upstream !== failedUpstream)) {
           await pull({ auto: !manual });
+        } else if (manual && r.ok && lagging(s)) {
+          warnOffMain(s);
         } else if (manual && r.ok) {
           app.toast(s.behind > 0 ? `${s.behind} 件遅れ（分岐しているため pull しません）` : '更新はありません', { kind: 'ok', timeout: 2200 });
         }
@@ -199,7 +234,11 @@ export default {
       await refresh();
       const s = last || {};
       app.toast(s.available ? `${s.branch} @ ${s.head}` : 'git が使えません', {
-        detail: s.available ? `遅れ ${s.behind ?? '—'} / 先行 ${s.ahead ?? '—'} / 未コミット ${s.dirty}\n${s.lastSubject}` : '',
+        detail: s.available ? [
+          `追跡先 ${s.upstreamName || 'なし'}: 遅れ ${s.behind ?? '—'} / 先行 ${s.ahead ?? '—'}`,
+          s.defaultBranch && s.onDefault === false ? `${s.defaultBranch} から: 遅れ ${s.mainBehind ?? '—'} / 先行 ${s.mainAhead ?? '—'}` : '',
+          `未コミット ${s.dirty}`, s.lastSubject,
+        ].filter(Boolean).join('\n') : '',
       });
     } });
 
@@ -213,7 +252,9 @@ export default {
     setInterval(refresh, 60_000);
     // Screenshots (npm run smoke) must not touch the network or the working tree.
     app.info().then((info) => { smoke = Boolean(info?.smoke); }).catch(() => {}).finally(() => {
+      infoKnown = true;
       if (smoke) return;
+      refresh();
       schedule();
       setTimeout(() => check(), FIRST_CHECK_MS);
     });

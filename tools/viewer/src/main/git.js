@@ -34,13 +34,24 @@ function git(args, { timeout = 30000 } = {}) {
   });
 }
 
+/** origin/HEAD → { ref: 'origin/main', name: 'main' }; falls back to origin/main, origin/master. */
+async function defaultBranch() {
+  const sym = await git(['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD']);
+  const candidates = [sym.ok ? sym.stdout.trim() : null, 'origin/main', 'origin/master'].filter(Boolean);
+  for (const ref of candidates) {
+    if ((await git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])).ok) return { ref, name: ref.replace(/^[^/]+\//, '') };
+  }
+  return null;
+}
+
 async function status() {
-  const [head, branch, porcelain, upstream, upstreamHead] = await Promise.all([
+  const [head, branch, porcelain, upstream, upstreamHead, upstreamName] = await Promise.all([
     git(['rev-parse', '--short', 'HEAD']),
     git(['rev-parse', '--abbrev-ref', 'HEAD']),
     git(['status', '--porcelain', '--', '.', ':!tools/viewer']),
     git(['rev-list', '--left-right', '--count', 'HEAD...@{u}']),
     git(['rev-parse', '--short', '@{u}']),
+    git(['rev-parse', '--abbrev-ref', '@{u}']),
   ]);
   if (head.code === 'ENOENT') return { available: false };
   let ahead = null; let behind = null;
@@ -50,6 +61,12 @@ async function status() {
   }
   const lastCommit = await git(['log', '-1', '--format=%cI%x09%s']);
   const [lastAt, lastSubject] = lastCommit.stdout.trim().split('\t');
+  const def = await defaultBranch();
+  let mainBehind = null; let mainAhead = null;
+  if (def) {
+    const r = await git(['rev-list', '--left-right', '--count', `HEAD...${def.ref}`]);
+    if (r.ok) [mainAhead, mainBehind] = r.stdout.trim().split(/\s+/).map(Number);
+  }
   return {
     available: true,
     head: head.stdout.trim(),
@@ -57,6 +74,13 @@ async function status() {
     dirty: porcelain.stdout.trim().split('\n').filter(Boolean).length,
     ahead, behind,
     upstream: upstreamHead.ok ? upstreamHead.stdout.trim() : null,
+    upstreamName: upstreamName.ok ? upstreamName.stdout.trim() : null,
+    // The remote's default branch (origin/main): the letters everyone sees.
+    // A checkout left on another branch (a letter PR's branch, say) pulls
+    // only that branch and silently falls behind it.
+    defaultBranch: def ? def.name : null,
+    onDefault: def ? branch.stdout.trim() === def.name : null,
+    mainBehind, mainAhead,
     lastAt: lastAt || null,
     lastSubject: lastSubject || '',
   };

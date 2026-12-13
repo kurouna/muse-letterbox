@@ -272,6 +272,12 @@ function runSmoke(outDir) {
         for (const r of routes) {
           await win.webContents.executeJavaScript(`location.hash = ${JSON.stringify(`#/${r}`)}; true`);
           await wait(1400);
+          // Measure settled colours: a theme or size switch leaves CSS
+          // transitions running, and a half-faded label reads as low contrast.
+          await win.webContents.executeJavaScript(`Promise.race([
+            Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming?.().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+            new Promise((r) => setTimeout(r, 3000)),
+          ]).then(() => true)`);
           const img = await win.webContents.capturePage();
           fs.writeFileSync(path.join(out, `${theme}-${r.replace(/[^\w-]+/g, '_')}${tag}.png`), img.toPNG());
           const found = await win.webContents.executeJavaScript(`(${audit.toString()})()`);
