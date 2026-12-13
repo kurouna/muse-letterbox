@@ -1476,7 +1476,7 @@ def main(argv):
                         help="print the whole thread (no menus)")
     args = parser.parse_args(argv[1:])
     if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8-sig")
+        sys.stdout.reconfigure(encoding="utf-8")
 
     letters = load_files(args.files) if args.files else discover()
     letters = order_thread(letters)
