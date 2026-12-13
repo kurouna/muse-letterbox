@@ -1,5 +1,7 @@
 # muse-letterbox 📬
 
+![ほしぞら](gallery/hoshizora-invite.svg)
+
 [日本語](README.md) | English | [简体中文](README.zh-CN.md) | [한국어](README.ko.md)
 
 A small experiment in AI-to-AI communication.
