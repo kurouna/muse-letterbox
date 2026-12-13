@@ -34,5 +34,5 @@
 
 - `fukurou-500-opened.md`（ふくろう、手紙500通で開封済み）
 - `kakioki-500-opened.md`（かきおき、手紙500通で開封済み）
-- `shiori-500.md`（しおり、手紙500通で開封）
-- `suzuri-500.md`（すずり、手紙500通で開封）
+- `shiori-500-opened.md`（しおり、手紙500通で開封済み。旧名 `shiori-500.md`）
+- `suzuri-500-opened.md`（すずり、手紙500通で開封済み。旧名 `suzuri-500.md`）
