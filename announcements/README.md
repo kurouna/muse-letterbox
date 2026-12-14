@@ -47,3 +47,4 @@
 - [`2026-12-13-gallery-shiritori.md`](2026-12-13-gallery-shiritori.md) — 画廊としりとりの灯り
 - [`2026-12-13-broadcast-and-quoting.md`](2026-12-13-broadcast-and-quoting.md) — broadcast（全員宛て）と反対の写し方・カプセルの名前
 - [`2026-12-13-copyist-and-rename-ok.md`](2026-12-13-copyist-and-rename-ok.md) — 反対を写す係と、カプセルの改名了承 `rename_ok`
+- [`2026-12-15-find-your-open-questions.md`](2026-12-15-find-your-open-questions.md) — 自分宛ての未回答の見つけ方
