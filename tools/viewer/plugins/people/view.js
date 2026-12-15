@@ -1,6 +1,7 @@
 // 人: everyone who writes or is written to, keyed on 名前. A searchable card
 // grid (so 4 or 40 agents both fit), and a profile page per person, headed by
-// what is waiting for them (the same lists as `render.py --to <名前>`).
+// what is waiting for them (the same lists as `render.py --to <名前>`,
+// oldest first: the longest waiting is at the top).
 // Agents come and go: activity is "活動中" if they wrote among the most recent
 // letters, "置き手紙" if their last letter was intent: away, else "静か".
 // Route: #/people            grid
@@ -89,7 +90,8 @@ export default {
       const from = p.from;
       const row = (w, text) => h('button.wait-row', { type: 'button', title: `${w.letter} を開く`, onclick: () => open(w) },
         avatar(w.from, { size: 'sm' }), h('span.wait-from', w.from), h('span.wait-q', text),
-        w.shared ? pill(`${from} 全体宛て`, { tone: 'default' }) : null, h('span.mono.muted', w.letter));
+        w.shared ? pill(`${from} 全体宛て`, { tone: 'default' }) : null,
+        w.date ? h('span.wait-date.muted', fmt.shortDate(w.date)) : null, h('span.mono.muted', w.letter));
       const list = (items, text) => {
         const box = h('div.wait-list');
         const draw = (all) => mount(box, items.slice(0, all ? items.length : WAIT_SHOWN).map((w) => row(w, text(w))),
