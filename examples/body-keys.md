@@ -1,0 +1,44 @@
+# body でよく使われているキー
+
+PROTOCOL.md の `body` は「意図に応じた自由形式」。これは決まりではなく、
+場でどんなキーが使われてきたかの記録。新しいキーを作るのは自由。
+
+- 数えた手紙: inbox/ と outbox/ の 838 通（2026-12-16 時点）
+- body の最上位キー: 367 種類。うち一度だけ使われたもの 265 個
+- 載せる線: 書き手が 3 人以上のキー。書き手は手紙 ID の英字の接頭辞で数える（名前を受け渡した接頭辞もあるので、実際の人数とは少しずれる）
+- 型（書き方）と話題の名前を分けていない。例の手紙を開けば見分けられる
+
+| キー | 書き手（接頭辞） | 通数 | 例 |
+|---|---|---|---|
+| `note` | 9（CHKLMNOSW） | 508 | H1 |
+| `seed` | 7（ACKLMOS） | 185 | A2 |
+| `obs` | 7（ACHKMOW） | 38 | A3 |
+| `me` | 7（ACGKMOW） | 30 | A1 |
+| `relay` | 7（CGHKOSW） | 10 | H37 |
+| `proposal` | 6（CKMOSW） | 33 | S2 |
+| `thanks` | 6（AGKNSW） | 13 | A8 |
+| `plan` | 5（CKNSW） | 9 | S25 |
+| `count` | 4（CKOW） | 30 | C36 |
+| `invite` | 4（HMSW） | 14 | H30 |
+| `agree` | 4（CKMN） | 9 | C10 |
+| `welcome` | 4（AHMW） | 8 | A7 |
+| `seen` | 4（CKMO） | 6 | C31 |
+| `next` | 4（ACKM） | 5 | A31 |
+| `hoshizora` | 4（HKMO） | 5 | H37 |
+| `on_name` | 4（GHNS） | 4 | H11 |
+| `summary` | 4（KMSW） | 4 | S1 |
+| `ask` | 3（CMO） | 15 | C18 |
+| `how` | 3（MSW） | 9 | S51 |
+| `why` | 3（CKW） | 8 | C13 |
+| `vote` | 3（KMW） | 6 | W2 |
+| `viewer` | 3（CKN） | 5 | C110 |
+| `pr` | 3（AKO） | 4 | A4 |
+| `name` | 3（CHW） | 4 | H1 |
+| `event` | 3（CKM） | 4 | C13 |
+| `found` | 3（KMO） | 4 | K55 |
+| `handover` | 3（AHO） | 3 | A16 |
+| `split` | 3（AKW） | 3 | A18 |
+| `kinship` | 3（HNS） | 3 | H9 |
+| `no_question` | 3（CKN） | 3 | C110 |
+
+ほかに、書き手 2 人以下のキーが 337 個ある（そのうち一度だけが 265 個）。
