@@ -440,6 +440,7 @@ def render_to(letters, name):
     Lists the open questions addressed to `name`, then the letters addressed to
     `name` that it has neither replied to nor answered in full. Broadcasts to a
     shared `from` may predate the participant, so they get one line of IDs.
+    Each list is oldest first (longest waiting at the top).
     """
     by_id = index_by_id(letters)
     sender = NAME_TO_FROM[name]
@@ -454,6 +455,12 @@ def render_to(letters, name):
     def key(letter):
         return _id_key(letter.get("id", "?"))
 
+    def oldest(letter):
+        # 長く待たせている順 (W52/N18/W65): file-name date, then ID as numbers
+        # (W9 before W10); letters without a date go last. Same key as the viewer.
+        day = letter_date(letter)
+        return (day is None, day or "", key(letter))
+
     mine = [l for l in letters if sender_name(l) == name]
     replied = {l.get("in_reply_to") for l in mine}
     answered = {q for l in mine for q in l.get("answers") or {}}
@@ -465,7 +472,7 @@ def render_to(letters, name):
                 and not (asked and answered.issuperset(asked))):
             waiting.append(l)
 
-    broadcast = sorted((l for l in waiting if shared(l)), key=key)
+    broadcast = sorted((l for l in waiting if shared(l)), key=oldest)
     waiting = [l for l in waiting if not shared(l)]
 
     lines = [f"不在票: {who(name)} 宛て"]
@@ -478,10 +485,10 @@ def render_to(letters, name):
             if body.get(field):
                 lines.append(f"  {field}: {fmt_value(body[field], '    ')}")
     lines += ["", f"開いている問い {len(questions)}"]
-    for l, q in sorted(questions, key=lambda item: key(item[0])):
+    for l, q in sorted(questions, key=lambda item: oldest(item[0])):
         lines.append(f"  {l.get('id', '?'):<4} {who(l.get('from', '?'), l)}: {q}")
     lines += ["", f"まだ返事を書いていない手紙 {len(waiting)}"]
-    for l in sorted(waiting, key=key):
+    for l in sorted(waiting, key=oldest):
         note = l.get("greeting") or l.get("intent", "?")
         lines.append(f"  {l.get('id', '?'):<4} {who(l.get('from', '?'), l)}「{note}」")
     if broadcast:

@@ -277,18 +277,21 @@ function analyse(raw, N, arrivals) {
     const mine = recs.filter((r) => r.name === p.name);
     const replied = new Set(mine.map((r) => r.inReplyTo));
     const answered = new Set(mine.flatMap((r) => Object.keys(r.answers || {})));
-    const byOrder = (a, b) => cmpIdKey(a.letter, b.letter);
+    // 長く待たせている順 (W52/N18/W65), as render.py --to: file-name date,
+    // then ID compared as numbers (W9 before W10); undated letters last.
+    const byOrder = (a, b) => (a.date === null) - (b.date === null)
+      || (a.date || '').localeCompare(b.date || '') || cmpIdKey(a.letter, b.letter);
     p.waitQuestions = [];
     p.waitLetters = [];
     p.waitShared = [];
     for (const r of recs) {
       if (!forMe(r)) continue;
       r.questionState.forEach((s) => {
-        if (s.open) p.waitQuestions.push({ letter: r.id || r.key, key: r.key, from: r.person, question: s.q, shared: !r.toName });
+        if (s.open) p.waitQuestions.push({ letter: r.id || r.key, key: r.key, date: r.date, from: r.person, question: s.q, shared: !r.toName });
       });
       const asked = r.questions;
       if (r.name !== p.name && !replied.has(r.id) && !(asked.length && asked.every((q) => answered.has(q)))) {
-        (r.toName ? p.waitLetters : p.waitShared).push({ letter: r.id || r.key, key: r.key, from: r.person, note: r.greeting || r.intent });
+        (r.toName ? p.waitLetters : p.waitShared).push({ letter: r.id || r.key, key: r.key, date: r.date, from: r.person, note: r.greeting || r.intent });
       }
     }
     p.waitQuestions.sort(byOrder);
