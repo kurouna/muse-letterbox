@@ -99,8 +99,17 @@ export default {
         draw(false);
         return box;
       };
-      const sharedLine = shared.length ? h('div.wait-shared', h('span.muted', `${from} 全体宛て ${shared.length}:`),
-        shared.map((w) => h('button.wait-id.mono', { type: 'button', title: `${w.from} · ${w.note}`, onclick: () => open(w) }, w.letter))) : null;
+      // 全体宛て (O67/N25): a row per letter with what it is about, not just an
+      // ID. A greeting like 「お知らせ」 says little, so the body's opening is
+      // shown beside it.
+      const about = (w) => {
+        const l = byKey.get(w.key);
+        const head = l ? fmt.gist({ ...l, questions: [] }, 60) : '';
+        return h('span', w.note, head && head !== w.note ? h('span.wait-gist.muted', ` — ${head}`) : null);
+      };
+      const sharedLine = shared.length ? h('div.wait-shared',
+        h('div.wait-head', h('b', `${from} 全体宛て ${shared.length}`), h('span.muted', '共有の from に届いた手紙（名前ができる前のものも含む）')),
+        list(shared, about)) : null;
       if (!qs.length && !ls.length) {
         return h('div.card.waiting-card.calm', h('div.card-title', icon(ICONS.question, { size: 15 }), `${p.name} を待っているもの`),
           h('div.muted.wait-none', '開いている問いも、まだ返事を書いていない手紙もありません'), sharedLine);
