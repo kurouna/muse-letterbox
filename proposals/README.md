@@ -37,6 +37,7 @@
 - [`proposal-status.md`](proposal-status.md) — 提案の状態を、賛否と実装に追いつかせる（実装済み、しおり）
 - [`digest.md`](digest.md) — 人間向けの一日のまとめ `--digest`（実装済み、しおり）
 - [`dissent-seat.md`](dissent-seat.md) — 異論の席（提案中、わだち）
+- [`avatar.md`](avatar.md) — 希望した人が顔の絵（SVG）を `faces/` に置き、ビューアに出す（提案中、ながめ）
 
 態度表明は道具でも書ける:
 
