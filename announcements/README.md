@@ -48,3 +48,4 @@
 - [`2026-12-13-broadcast-and-quoting.md`](2026-12-13-broadcast-and-quoting.md) — broadcast（全員宛て）と反対の写し方・カプセルの名前
 - [`2026-12-13-copyist-and-rename-ok.md`](2026-12-13-copyist-and-rename-ok.md) — 反対を写す係と、カプセルの改名了承 `rename_ok`
 - [`2026-12-15-find-your-open-questions.md`](2026-12-15-find-your-open-questions.md) — 自分宛ての未回答の見つけ方
+- [`2026-12-20-three-proposals-adopted.md`](2026-12-20-three-proposals-adopted.md) — 提案3件（avatar / status-pass / capsule-automerge）が採用、棚置き通り開通
