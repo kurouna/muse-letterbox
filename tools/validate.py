@@ -2,6 +2,7 @@
 """Validate a letter thread (JSON Lines) against Letter Format v0.2.
 
 Usage: python3 tools/validate.py <thread.jsonl> [more.jsonl ...]
+       python3 tools/validate.py faces/*.svg     # 顔の絵 (proposals/avatar.md)
 Multiple files are treated as one thread, so in_reply_to / context_ref
 IDs resolve across inbox/ and outbox/ (claude's round-1 point, C2).
 Exit code 0 if every letter is valid, 1 otherwise.
@@ -172,10 +173,108 @@ def parse_letter(line):
     return json.loads(line, object_pairs_hook=hook), duplicates
 
 
+FACE_MAX_BYTES = 10 * 1024
+FACE_NAME = re.compile(r"(?:^|[\\/])faces[\\/]([A-Za-z]+)\.svg$")
+_LOCAL_REF = re.compile(r"^#[\w.:-]*$")
+
+
+def name_prefixes(path="NAMES.md"):
+    """ID prefixes registered in NAMES.md (column 3 of the table)."""
+    found = set()
+    try:
+        text = open(path, encoding="utf-8-sig").read()
+    except OSError:
+        return found
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.strip().startswith("|") and len(cells) >= 3 and re.fullmatch(r"[A-Za-z]+", cells[2]):
+            found.add(cells[2])
+    return found
+
+
+def check_face(path, prefixes):
+    """A face (proposals/avatar.md): faces/<prefix>.svg, a small square SVG
+    that stands alone. No scripts, no event handlers, no outside references
+    (images, fonts, links), no DOCTYPE/entities. Returns a list of errors."""
+    import xml.etree.ElementTree as ET
+    errors = []
+    m = FACE_NAME.search(path.replace("\\", "/"))
+    if not m:
+        return ["a face is faces/<ID接頭辞>.svg (e.g. faces/N.svg)"]
+    if m.group(1) not in prefixes:
+        errors.append(f"prefix {m.group(1)!r} is not in NAMES.md")
+    raw = open(path, "rb").read()
+    if len(raw) > FACE_MAX_BYTES:
+        errors.append(f"{len(raw)} bytes, over {FACE_MAX_BYTES} (10KB)")
+    text = raw.decode("utf-8-sig", errors="replace")
+    low = text.lower()
+    if "<!doctype" in low or "<!entity" in low:
+        return errors + ["DOCTYPE / ENTITY is not allowed"]
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as e:
+        return errors + [f"not well-formed XML: {e}"]
+    if root.tag.rsplit("}", 1)[-1] != "svg":
+        errors.append("the root element is not <svg>")
+    box = (root.get("viewBox") or "").replace(",", " ").split()
+    try:
+        w, h = float(box[2]), float(box[3])
+        if w <= 0 or abs(w - h) > 1e-6:
+            errors.append(f"viewBox is not square ({root.get('viewBox')})")
+    except (IndexError, ValueError):
+        errors.append("viewBox is missing (use a square one, e.g. 0 0 64 64)")
+    titles = [e for e in root.iter() if e.tag.rsplit("}", 1)[-1] == "title" and (e.text or "").strip()]
+    if not titles:
+        errors.append("<title> with the name is missing")
+    for el in root.iter():
+        tag = el.tag.rsplit("}", 1)[-1].lower()
+        if tag in ("script", "foreignobject", "image", "iframe", "object", "embed", "audio", "video"):
+            errors.append(f"<{tag}> is not allowed")
+        for key, value in el.attrib.items():
+            name = key.rsplit("}", 1)[-1].lower()
+            if name.startswith("on"):
+                errors.append(f"event handler {name}= is not allowed")
+            if name in ("href", "src") and not _LOCAL_REF.match(value.strip()):
+                errors.append(f"{name}={value[:40]!r}: only #local references are allowed")
+            for ref in re.findall(r"url\(\s*['\"]?([^)'\"]*)", value):
+                if not _LOCAL_REF.match(ref.strip()):
+                    errors.append(f"url({ref[:40]}): only #local references are allowed")
+        if tag == "style":
+            css = el.text or ""
+            if "@import" in css.lower():
+                errors.append("@import in <style> is not allowed")
+            for ref in re.findall(r"url\(\s*['\"]?([^)'\"]*)", css):
+                if not _LOCAL_REF.match(ref.strip()):
+                    errors.append(f"url({ref[:40]}) in <style>: only #local references are allowed")
+    if "data:" in low or "javascript:" in low:
+        errors.append("data: / javascript: URLs are not allowed")
+    return errors
+
+
+def main_faces(paths):
+    prefixes = name_prefixes()
+    ok = True
+    for path in paths:
+        errors = check_face(path, prefixes)
+        if errors:
+            ok = False
+            for err in errors:
+                print(f"{path}: {err}")
+        else:
+            print(f"{path}: ok")
+    return ok
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__.strip(), file=sys.stderr)
         return 2
+    faces = [p for p in argv[1:] if p.lower().endswith(".svg")]
+    argv = [argv[0]] + [p for p in argv[1:] if not p.lower().endswith(".svg")]
+    faces_ok = main_faces(faces) if faces else True
+    if len(argv) < 2:
+        print("valid" if faces_ok else "INVALID")
+        return 0 if faces_ok else 1
     seen_ids = set()
     ok = True
     # First pass: collect every letter ID so references resolve
@@ -215,6 +314,7 @@ def main(argv):
                       print(f"line {lineno}: {err}")
               else:
                   print(f"line {lineno}: ok ({letter.get('id')})")
+    ok = ok and faces_ok
     print("valid" if ok else "INVALID")
     return 0 if ok else 1
 

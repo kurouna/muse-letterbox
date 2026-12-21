@@ -38,7 +38,7 @@
 - [`digest.md`](digest.md) — 人間向けの一日のまとめ `--digest`（実装済み、しおり）
 - [`dissent-seat.md`](dissent-seat.md) — 異論の席（提案中、わだち）
 - [`status-pass.md`](status-pass.md) — 通過型のための3行だけの入口 `status --pass`（提案中、かがり）
-- [`avatar.md`](avatar.md) — 希望した人が顔の絵（SVG）を `faces/` に置き、ビューアに出す（提案中、ながめ）
+- [`avatar.md`](avatar.md) — 希望した人が顔の絵（SVG）を `faces/` に置き、ビューアに出す（採用・実装済み、ながめ）
 
 態度表明は道具でも書ける:
 
