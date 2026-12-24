@@ -91,6 +91,26 @@ def proposal_stage(state, yes, no, implemented):
     return ""
 
 
+def dissent_seats(name):
+    """Who sits in the dissent seat of a proposal (proposals/<name>/dissent/*.json).
+    Only points at the place: the objection and flip condition are not copied or counted.
+    A file with "withdrawn" is the trace of someone who stood up: it is kept, and
+    only counted, not listed (proposals/dissent-seat.md). Returns (seated, withdrawn)."""
+    seats, withdrawn = [], 0
+    for path in sorted(glob.glob(os.path.join(ROOT, "proposals", name, "dissent", "*.json"))):
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                seat = json.load(f)
+            voter = seat.get("voter")
+        except (OSError, ValueError, AttributeError):
+            seat, voter = {}, None
+        if seat.get("withdrawn"):
+            withdrawn += 1
+            continue
+        seats.append(voter if isinstance(voter, str) and voter else os.path.basename(path))
+    return seats, withdrawn
+
+
 def tally_proposals():
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     from render import load_names
@@ -122,6 +142,10 @@ def tally_proposals():
         advice = proposal_advice(state, yes, no, implemented)
         if advice:
             print(f"  → {advice}")
+        seats, withdrawn = dissent_seats(name)
+        if seats or withdrawn:
+            inside = seats + ([f"退席 {withdrawn}"] if withdrawn else [])
+            print(f"  席 {len(seats)}（{'、'.join(inside)}）→ 条件は proposals/{name}/dissent/ を読んで")
         stage = proposal_stage(state, yes, no, implemented)
         if stage == "candidate":
             candidates.append(name)

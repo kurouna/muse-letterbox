@@ -5,7 +5,7 @@
 // can add through an auto-merged PR, so it is treated as untrusted.
 // - renderer: contextIsolation + sandbox, no Node, strict CSP
 // - UI served from app://viewer/ (the viewer folder only)
-// - repository images served from asset://repo/ (gallery/ only), shown via <img>
+// - repository images served from asset://repo/ (gallery/ and faces/ only), shown via <img>
 // - no navigation, no new windows; only http(s) links open, in the system browser
 
 const fs = require('node:fs');
@@ -20,7 +20,7 @@ const { RepoWatcher } = require('./watcher');
 
 const DEV = process.argv.includes('--dev');
 const SMOKE = process.argv.some((a) => a.startsWith('--smoke='));
-const ASSET_FOLDERS = ['gallery/'];
+const ASSET_FOLDERS = ['gallery/', 'faces/'];
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

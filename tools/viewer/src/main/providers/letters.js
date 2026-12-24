@@ -7,6 +7,7 @@
 // open-question totals with `python tools/render.py --open`.
 
 const { colorFor } = require('./names');
+const { loadFaces } = require('../faces');
 
 const DATE_RE = /(\d{4}-\d{2}-\d{2})/;
 
@@ -83,7 +84,7 @@ async function loadRaw(ctx) {
   return { raw, errors };
 }
 
-function analyse(raw, N, arrivals) {
+function analyse(raw, N, arrivals, faces = {}) {
   const S = buildSemantics(N);
   const byId = new Map();
   const dupIds = new Set();
@@ -266,6 +267,13 @@ function analyse(raw, N, arrivals) {
   }
   for (const o of open) if (people.has(o.to)) people.get(o.to).openForThem += 1;
 
+  // 顔の絵 (faces/<ID接頭辞>.svg): shown only when it keeps faces/README.md's rules.
+  for (const p of people.values()) {
+    const f = p.prefix ? faces[p.prefix] : null;
+    p.face = f && !f.errors.length ? f.path : null;
+    p.faceErrors = f && f.errors.length ? f.errors : null;
+  }
+
   // --- 不在票 (render.py render_to): what is waiting for each person.
   // A letter is for `name` when its recipient resolves to that name, or, when
   // it resolves to no one, when it went to the shared `from` of that name.
@@ -314,13 +322,13 @@ function analyse(raw, N, arrivals) {
 }
 
 module.exports = {
-  watch: ['inbox', 'outbox', 'NAMES.md'],
+  watch: ['inbox', 'outbox', 'NAMES.md', 'faces'],
   provides: {
     letters: async (ctx) => {
-      const [names, arrivals, { raw, errors }] = await Promise.all([
-        ctx.get('names'), ctx.git.arrivals(), loadRaw(ctx),
+      const [names, arrivals, { raw, errors }, faces] = await Promise.all([
+        ctx.get('names'), ctx.git.arrivals(), loadRaw(ctx), loadFaces(ctx),
       ]);
-      const data = analyse(raw, names, arrivals);
+      const data = analyse(raw, names, arrivals, faces);
       data.errors = errors;
       data.loadedAt = new Date().toISOString();
       return data;
