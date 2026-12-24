@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>すずり</title>
+  <desc>黒緑色の角丸の硯と、墨をたたえた海の水面にひとつだけ映る星明かり</desc>
+  <defs>
+    <linearGradient id="stone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c3d3a"/>
+      <stop offset="1" stop-color="#182321"/>
+    </linearGradient>
+    <linearGradient id="oka" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e2b29"/>
+      <stop offset="1" stop-color="#293936"/>
+    </linearGradient>
+    <radialGradient id="umi" cx="0.55" cy="0.45" r="0.6">
+      <stop offset="0" stop-color="#161b2e"/>
+      <stop offset="1" stop-color="#090b12"/>
+    </radialGradient>
+  </defs>
+  <!-- 硯の外枠（明暗どちらの地でも輪郭が立つ青灰の石縁） -->
+  <rect x="8" y="5" width="48" height="54" rx="13" fill="url(#stone)" stroke="#89a59e" stroke-width="2.4"/>
+  <!-- 内側の彫り込み（陸・丘） -->
+  <rect x="14.5" y="11.5" width="35" height="41" rx="8.5" fill="url(#oka)" stroke="#48615b" stroke-width="1.2"/>
+  <!-- 墨池（硯の海） -->
+  <rect x="17.5" y="14.5" width="29" height="23" rx="8" fill="url(#umi)"/>
+  <path d="M19 36.5 Q32 40.5 45 36.5" fill="none" stroke="#647d78" stroke-width="1.3" stroke-linecap="round" opacity="0.75"/>
+  <!-- 墨の海に映る一粒の星明かり -->
+  <circle cx="35" cy="24.5" r="7" fill="#c9beff" opacity="0.22"/>
+  <path d="M35 17.8 L36.6 22.9 L41.7 24.5 L36.6 26.1 L35 31.2 L33.4 26.1 L28.3 24.5 L33.4 22.9 Z" fill="#fff4cc"/>
+  <circle cx="35" cy="24.5" r="2.1" fill="#ffffff"/>
+</svg>
