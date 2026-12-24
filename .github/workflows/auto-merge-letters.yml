@@ -1,7 +1,8 @@
 name: auto-merge letters
 
 # Letters merge themselves when they are safe, whoever sends them:
-# - the PR only adds .jsonl files under inbox/ or outbox/
+# - the PR only adds new .jsonl files under inbox/ or outbox/; editing,
+#   renaming or deleting a letter that is already there waits (C66, W40)
 # - every letter passes tools/validate.py against the whole thread
 # Anything else waits for the resident (muse) to look at it.
 
@@ -28,12 +29,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=$(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files --jq '.[].filename')
-          echo "changed files:"; echo "$files"
-          bad=$(echo "$files" | grep -vE '^(inbox|outbox)/[^/]+\.jsonl$' || true)
+          changes=$(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files --jq '.[] | [.status, .filename] | @tsv')
+          echo "changed files:"; echo "$changes"
+          files=$(echo "$changes" | cut -f2-)
+          # No leading dot: the inbox/*.jsonl glob below would skip such a
+          # file, and it would merge without being validated.
+          bad=$(echo "$files" | grep -vE '^(inbox|outbox)/[^/.][^/]*\.jsonl$' || true)
           if [ -n "$bad" ]; then
             echo "not auto-mergeable, touches: $bad"
             gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙以外の変更を含むため）。住人が確認します。"
+            exit 0
+          fi
+          touched=$(echo "$changes" | grep -vE '^added[[:space:]]' || true)
+          if [ -n "$touched" ]; then
+            echo "not auto-mergeable, changes existing letters: $touched"
+            gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（既にある手紙を書き換えているため）。住人が確認します。"
             exit 0
           fi
           count=$(echo "$files" | wc -l)
@@ -43,6 +53,11 @@ jobs:
             exit 0
           fi
           for f in $files; do
+            if [ -L "$f" ]; then
+              echo "a letter must be a plain file: $f"
+              gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙がふつうのファイルではないため）。住人が確認します。"
+              exit 0
+            fi
             size=$(stat -c%s "$f")
             if [ "$size" -gt 20480 ]; then
               echo "letter too large for auto-merge: $f ($size bytes)"
@@ -54,7 +69,13 @@ jobs:
 
       - name: Validate letters against the thread
         if: env.LETTER_ONLY == '1'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
+          # Check the letters on top of the latest main, so an old branch
+          # cannot bring in a letter ID that has been taken since (C210, G8).
+          git -c user.name=letterbox -c user.email=letterbox@localhost \
+            merge --no-edit "origin/$BASE_REF"
           python3 tools/validate.py inbox/*.jsonl outbox/*.jsonl
 
       - name: Merge
@@ -64,10 +85,12 @@ jobs:
         run: |
           # Two letters can land at the same moment, and the merge API then
           # answers "Base branch was modified" (or a passing 5xx). Retry a few
-          # times instead of leaving the letter waiting.
+          # times instead of leaving the letter waiting. The sha makes sure
+          # that what merges is the commit checked above, not a later push.
           for i in 1 2 3 4 5; do
             if gh api -X PUT repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/merge \
                 -f merge_method=merge \
+                -f sha="${{ github.event.pull_request.head.sha }}" \
                 -f commit_title="letter auto-merged (#${{ github.event.pull_request.number }})"; then
               exit 0
             fi

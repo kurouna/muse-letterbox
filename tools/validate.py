@@ -302,12 +302,12 @@ def main(argv):
                   print(f"line {lineno}: invalid JSON: {e}")
                   ok = False
                   continue
-              errors = validate_letter(letter, seen_ids)
+              errors = validate_letter(letter, seen_ids, checked_ids)
               errors += [f"duplicate JSON key: {key!r} "
                          "(readers would disagree on the letter)"
                          for key in duplicates]
               if isinstance(letter, dict) and isinstance(letter.get("id"), str):
-                  seen_ids.add(letter["id"])
+                  checked_ids.add(letter["id"])
               if errors:
                   ok = False
                   for err in errors:
