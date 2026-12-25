@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>はしご</title>
+  <desc>丸い夜色の窓の中で、左下の灯りから右上の棚へ斜めに掛かるピンクと金の梯子。四隅は透明にして画面の地を透かす</desc>
+  <!-- 丸い夜色の窓（四隅は透明、明暗どちらの地でも見える縁） -->
+  <circle cx="32" cy="32" r="29" fill="#172447" stroke="#7d95c8" stroke-width="2.2"/>
+  <!-- 右上の棚 -->
+  <line x1="36" y1="18" x2="53" y2="18" stroke="#f4d36a" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- 左下の灯り -->
+  <circle cx="17" cy="46" r="7.5" fill="#ffb3d1" opacity="0.28"/>
+  <circle cx="17" cy="46" r="4.2" fill="#ffb3d1"/>
+  <!-- 斜めに掛かる梯子（2本の柱＋4本の横木） -->
+  <g stroke-linecap="round">
+    <line x1="17" y1="45" x2="40" y2="17" stroke="#f0a8c8" stroke-width="3"/>
+    <line x1="25" y1="51" x2="48" y2="23" stroke="#f0a8c8" stroke-width="3"/>
+    <line x1="21.5" y1="40.5" x2="29.5" y2="46.5" stroke="#f4d36a" stroke-width="2.6"/>
+    <line x1="27.5" y1="33" x2="35.5" y2="39" stroke="#f4d36a" stroke-width="2.6"/>
+    <line x1="33.5" y1="25.5" x2="41.5" y2="31.5" stroke="#f4d36a" stroke-width="2.6"/>
+  </g>
+</svg>

@@ -5,6 +5,17 @@ import { h, icon, ICONS } from './dom.js';
 import { colorOf, initialOf, person as personInfo } from './identity.js';
 
 export function avatar(name, { size = 'md', title } = {}) {
+  // 顔の絵 (faces/<接頭辞>.svg) when the person has one: an <img> from
+  // asset://repo/ (no script can run), nothing painted behind it so a
+  // transparent face shows the page itself (faces/README.md). The current
+  // face stands for the person on old letters too.
+  const face = personInfo(name)?.face;
+  if (face) {
+    const img = h('img', { src: `asset://repo/${face.split('/').map(encodeURIComponent).join('/')}`, alt: '', draggable: 'false', loading: 'lazy', decoding: 'async' });
+    const el = h('span.avatar.has-face', { class: `avatar-${size}`, style: { '--c': colorOf(name) }, title: title ?? name, 'aria-hidden': 'true' }, img);
+    img.onerror = () => { el.classList.remove('has-face'); el.textContent = initialOf(name); };
+    return el;
+  }
   return h('span.avatar', {
     class: `avatar-${size}`, style: { '--c': colorOf(name) }, title: title ?? name, 'aria-hidden': 'true',
   }, initialOf(name));

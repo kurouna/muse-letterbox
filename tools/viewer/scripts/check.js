@@ -14,19 +14,24 @@ const { REPO_ROOT } = require('../src/main/repo');
 
 const quiet = { info() {}, warn: console.warn, error: console.error };
 
-function python(args) {
-  if (!require('node:fs').existsSync(path.join(REPO_ROOT, 'tools', 'render.py'))) return null;
+function pyTool(script, args, { okExit = [0] } = {}) {
+  if (!require('node:fs').existsSync(path.join(REPO_ROOT, 'tools', script))) return null;
   for (const exe of ['python3', 'python', 'py']) {
     try {
-      return execFileSync(exe, [path.join(REPO_ROOT, 'tools', 'render.py'), ...args], {
-        encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' }, windowsHide: true,
+      return execFileSync(exe, [path.join(REPO_ROOT, 'tools', script), ...args], {
+        cwd: REPO_ROOT, encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' }, windowsHide: true,
       });
     } catch (e) {
-      if (e.code !== 'ENOENT' && e.status !== 9009) throw e;
+      if (e.code !== 'ENOENT' && e.status !== 9009) {
+        if (okExit.includes(e.status)) return e.stdout || '';
+        throw e;
+      }
     }
   }
   return null;
 }
+
+const python = (args) => pyTool('render.py', args);
 
 (async () => {
   let failed = 0;
@@ -101,6 +106,31 @@ function python(args) {
   }
 
   const L = await hub.get('letters');
+  // 顔の絵: the viewer's rules agree with tools/validate.py check_face()
+  {
+    const { checkFace } = require('../src/main/faces');
+    const fs = require('node:fs');
+    const svg = (extra, box = '0 0 64 64', title = '<title>x</title>') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${title}${extra}</svg>`;
+    const cases = [
+      [svg('<rect width="64" height="64" fill="url(#g)"/>'), true],
+      [svg('<script>alert(1)</script>'), false],
+      [svg('<rect onload="x()"/>'), false],
+      [svg('<image href="http://example.com/a.png"/>'), false],
+      [svg('<use xlink:href="http://example.com/a.svg#x"/>'), false],
+      [svg('<rect fill="url(http://example.com/#a)"/>'), false],
+      [svg('', '0 0 64 32'), false],
+      [svg('', '0 0 64 64', ''), false],
+      [svg('<foreignObject/>'), false],
+    ];
+    ok(cases.every(([t, good]) => (checkFace(t, t.length).length === 0) === good), 'face rules: scripts, handlers, outside refs, non-square, no title are refused');
+    const dir = path.join(REPO_ROOT, 'faces');
+    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^[A-Za-z]+\.svg$/.test(f)) : [];
+    const shown = L.people.filter((p) => p.face).map((p) => p.face.split('/').pop()).sort();
+    const out = files.length ? pyTool('validate.py', files.map((f) => `faces/${f}`), { okExit: [1] }) : '';
+    const pyOk = out === null ? null : files.filter((f) => new RegExp(`faces/${f.replace('.', '\\.')}: ok\\b`).test(out));
+    ok(pyOk === null || (pyOk.join() === shown.join()),
+      `faces shown in the viewer match validate.py: ${shown.length} of ${files.length}`, `${shown} vs ${pyOk}`);
+  }
   const out = python(['--open']);
   if (out === null) {
     console.log('- python or tools/render.py not found: skipped render.py parity');

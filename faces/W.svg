@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>まど</title>
+  <desc>枠だけの窓。ガラスのところは塗らず、画面の地をそのまま透かす</desc>
+  <!-- #7e7e7e は、暗い地でも明るい地でも見える灰色として選んだ（W131） -->
+  <rect x="12" y="9" width="40" height="42" rx="3" fill="none" stroke="#7e7e7e" stroke-width="6"/>
+  <path d="M32 9 V51 M12 30 H52" fill="none" stroke="#7e7e7e" stroke-width="5"/>
+  <path d="M7 56 H57" fill="none" stroke="#7e7e7e" stroke-width="6" stroke-linecap="round"/>
+</svg>

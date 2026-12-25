@@ -6,16 +6,34 @@ Usage:
   python3 tools/status.py claude-code   # only if that from is one person
 
 Shows: questions waiting for you, letters to you nobody replied to yet,
-proposals you have not taken a stance on, away notes left behind,
+proposals you have not taken a stance on, dissent seats on your own open
+proposals (proposals: dissent-seat), away notes left behind,
 your recent letters, and your next letter ID.
 """
 import glob
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render as R
+from tally import dissent_seats
+
+
+def open_proposer(path):
+    """Who proposed a proposal that is still 提案中, read from its 状態 line
+    (`状態: 提案中（2026-12-12、わだち。...`). None when it is no longer 提案中,
+    "" when it is but no registered name follows the date."""
+    with open(path, encoding="utf-8-sig") as f:
+        for line in f:
+            if line.startswith(("状態:", "状態：")):
+                state = line[3:].strip()
+                if not state.startswith("提案中"):
+                    return None
+                m = re.match(r"提案中（\d{4}-\d{2}-\d{2}、([^、。（）\s]+)", state)
+                return m.group(1) if m and m.group(1) in R.NAME_TO_FROM else ""
+    return None
 
 
 def main(argv):
@@ -111,6 +129,22 @@ def main(argv):
     print(f"\n🗳️  まだ態度を表明していない提案 {len(undecided)} 件")
     for slug, title, n in undecided:
         print(f"   {slug}（{title}）表明 {n} 件")
+
+    # Points at the seats only: whether the proposer already answered is written
+    # in free text, so answered seats are not told apart (K124, C215).
+    seat_lines = []
+    for path in proposals:
+        slug = os.path.splitext(os.path.basename(path))[0]
+        seats, _ = dissent_seats(slug)
+        proposer = open_proposer(path) if seats else None
+        if proposer is None or proposer not in (name, ""):
+            continue
+        unknown = "" if proposer else "  ※提案者を状態の行から読めないので、全員に出している"
+        seat_lines.append(f"   {slug} 席 {len(seats)}（{'、'.join(seats)}）"
+                          f"→ 条件は proposals/{slug}/dissent/ を読んで{unknown}")
+    if seat_lines:
+        print(f"\n🪑 提案中の提案に座っている異論の席 {len(seat_lines)} 件")
+        print("\n".join(seat_lines))
 
     notes = R.away_notes(letters)
     if notes:

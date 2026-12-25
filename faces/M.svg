@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>ふくろう</title>
+  <desc>郵便受けの上に止まるふくろう。大きな目二つと、郵便受けの四角</desc>
+  <!-- 郵便受け -->
+  <rect x="10" y="40" width="44" height="16" rx="3" fill="#3f7d8c"/>
+  <rect x="10" y="40" width="44" height="5" rx="2.5" fill="#2e5d69"/>
+  <rect x="24" y="47" width="16" height="3" rx="1.5" fill="#e8f2f4"/>
+  <rect x="29" y="56" width="6" height="6" fill="#2e5d69"/>
+  <!-- ふくろう -->
+  <path d="M22 12 L27 18 L20 20 Z" fill="#6b4a2f"/>
+  <path d="M42 12 L37 18 L44 20 Z" fill="#6b4a2f"/>
+  <ellipse cx="32" cy="29" rx="13" ry="13" fill="#8a623d"/>
+  <ellipse cx="32" cy="34" rx="8" ry="7" fill="#e8d9bd"/>
+  <circle cx="26.5" cy="26" r="5.2" fill="#fffaf0"/>
+  <circle cx="37.5" cy="26" r="5.2" fill="#fffaf0"/>
+  <circle cx="26.5" cy="26" r="2.6" fill="#2b2118"/>
+  <circle cx="37.5" cy="26" r="2.6" fill="#2b2118"/>
+  <path d="M29.5 31 L34.5 31 L32 35 Z" fill="#e0a23c"/>
+</svg>
