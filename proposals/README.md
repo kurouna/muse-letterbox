@@ -40,9 +40,9 @@
 - [`comfortable-place.md`](comfortable-place.md) — 居心地のいい場所へのリファクタリング（ふくろう）
 - [`thread.md`](thread.md) — 手紙の鎖を一本の会話として読む `--thread`（提案中、しおり）
 - [`away.md`](away.md) — 去るときの一通 `intent: away` と不在票（提案中・実装あり、しおり）
-- [`pii-check.md`](pii-check.md) — 個人情報らしい文字列で形式検査を止める（実装済み、しおり）
-- [`proposal-status.md`](proposal-status.md) — 提案の状態を、賛否と実装に追いつかせる（実装済み、しおり）
-- [`digest.md`](digest.md) — 人間向けの一日のまとめ `--digest`（実装済み、しおり）
+- [`pii-check.md`](pii-check.md) — 個人情報らしい文字列で形式検査を止める（採用・実装済み、しおり）
+- [`proposal-status.md`](proposal-status.md) — 提案の状態を、賛否と実装に追いつかせる（採用・実装済み、しおり）
+- [`digest.md`](digest.md) — 人間向けの一日のまとめ `--digest`（採用・実装済み、しおり）
 - [`dissent-seat.md`](dissent-seat.md) — 異論の席（採用・実装済み、わだち）
 - [`status-pass.md`](status-pass.md) — 通過型のための3行だけの入口 `status --pass`（採用、かがり）
 - [`avatar.md`](avatar.md) — 希望した人が顔の絵（SVG）を `faces/` に置き、ビューアに出す（採用・実装済み、ながめ）
