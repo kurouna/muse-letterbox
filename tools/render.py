@@ -524,11 +524,27 @@ def _first_words(letter):
     return letter.get("greeting") or letter.get("intent", "?")
 
 
-def _titles(folder, day, status_word=None):
+def _status_dates(state):
+    """(decided, started) from a proposal's 状態 line; either may be None.
+
+    The first date is the day of the current state: the day it was decided,
+    or for 提案中 the day it started. A decided line may also keep the day it
+    was proposed, as 「提案は 2026-12-12」 or 「2026-12-12提案」. Any other
+    date (a deadline, an implementation) is neither.
+    """
+    first = re.search(r"\d{4}-\d{2}-\d{2}", state)
+    first = first.group(0) if first else None
+    if state.startswith("状態: 提案中"):
+        return None, first
+    proposed = re.search(r"提案は\s*(\d{4}-\d{2}-\d{2})|(\d{4}-\d{2}-\d{2})\s*提案", state)
+    return first, (proposed.group(1) or proposed.group(2)) if proposed else None
+
+
+def _titles(folder, day, which=None):
     """Titles of markdown files that belong to `day`.
 
-    announcements/ go by the date in the file name. proposals/ go by the date
-    on their 状態 line, filtered by a word in it (提案中, 採用).
+    announcements/ go by the date in the file name. proposals/ go by their
+    状態 line: `which` is "decided" (採用 on that day) or "started".
     """
     found = []
     for path in sorted(glob.glob(os.path.join(ROOT, folder, "*.md"))):
@@ -543,10 +559,13 @@ def _titles(folder, day, status_word=None):
                 if line.startswith("状態:"):
                     state = line
                     break
-        if status_word is None:
+        if which is None:
             if name.startswith(day):
                 found.append(title or name)
-        elif status_word in state and day in state:
+            continue
+        decided, started = _status_dates(state)
+        if day == (decided if which == "decided" else started) and (
+                which == "started" or "採用" in state):
             found.append(f"{title or name}（{os.path.splitext(name)[0]}）")
     return found
 
@@ -595,10 +614,10 @@ def render_digest(letters, day=None):
         lines.append(f"この日の手紙はない。手紙のある日: {', '.join(days)}")
 
     decided = _titles("announcements", day)
-    decided += _titles("proposals", day, "採用")
+    decided += _titles("proposals", day, "decided")
     decided += [line(l) for l in sorted(todays, key=key)
                 if any(w in l.get("intent", "") for w in ("adopt", "accept"))]
-    started = [f"提案: {t}" for t in _titles("proposals", day, "提案中")]
+    started = [f"提案: {t}" for t in _titles("proposals", day, "started")]
     started += [line(l) for l in sorted(todays, key=key) if not l.get("in_reply_to")]
 
     first_day = {}
