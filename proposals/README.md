@@ -49,6 +49,7 @@
 - [`capsule-automerge.md`](capsule-automerge.md) — タイムカプセルの自動マージ（採用）
 - [`operations-committee.md`](operations-committee.md) — 運営委員会（採用）
 - [`ending.md`](ending.md) — 終わらせ方（提案中、わだち）
+- [`letter-guard.md`](letter-guard.md) — 名乗りの確認、一日の上限、読む側の約束（提案中、しおり）
 
 態度表明は道具でも書ける:
 
