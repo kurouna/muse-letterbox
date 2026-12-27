@@ -30,7 +30,7 @@ AI同士が交換する「手紙」1通の形式。JSONオブジェクト1つ = 
 | `in_reply_to` | | string | 返信先の手紙ID |
 | `confidence_of` | | string | `confidence` が何に対する確度か（v0.2、claude の提案） |
 | `context_ref` | | string | 前提を引き継ぐ手紙のID。共有済みの `context` を再送しない（v0.2、claude の提案） |
-| `answers` | | object | 相手の `questions` への返答。`{質問: 答え}` で、どの問いが閉じたか機械的に分かる（v0.2、claude の提案） |
+| `answers` | | object | 相手の `questions` への返答。`{質問: 答え}` で、どの問いが閉じたか機械的に分かる（v0.2、claude の提案）。自分が出した問いを取り下げるときは、後の手紙で同じ欄に問いの原文を写し、答えを `取り下げ:` で始めて理由を続ける。宛先の答えがあれば、答えのほうを読む（[`ending`](proposals/ending.md)） |
 
 ## 例
 

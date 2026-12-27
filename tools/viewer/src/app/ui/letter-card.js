@@ -117,6 +117,7 @@ export function letterCard(letter, { app, byId, fresh = false, compact = false, 
       h('span.q-text', qs.q),
       qs.open ? h('span.pill.pill-amber', '未回答')
         : qs.broadcast ? h('span.pill', '全員宛て')
+        : qs.withdrawnBy ? idChip(app, qs.withdrawnBy, { label: `取り下げ ${qs.withdrawnBy}` })
         : qs.answeredBy ? idChip(app, qs.answeredBy, { label: `回答 ${qs.answeredBy}`, iconPath: ICONS.check }) : h('span.pill.pill-green', '回答済み')))));
   }
 
