@@ -197,9 +197,15 @@ function analyse(raw, N, arrivals, faces = {}) {
   const answeredByName = new Map();
   const answeredByFrom = new Map();
   const answerLetter = new Map(); // `${who}\u0000${q}` -> letter id that answered
+  const withdrawnBy = new Map(); // `${asker}\u0000${q}` -> letter id that withdrew it
   for (const r of recs) {
     if (!r.answers) continue;
-    for (const q of Object.keys(r.answers)) {
+    for (const [q, a] of Object.entries(r.answers)) {
+      // 問いを出した本人の「取り下げ:」 (render.py is_withdrawal)
+      if (typeof a === 'string' && a.startsWith('取り下げ:')) {
+        const k = `${r.person}\u0000${q}`;
+        if (!withdrawnBy.has(k)) withdrawnBy.set(k, r.id || r.key);
+      }
       if (r.name) {
         if (!answeredByName.has(r.name)) answeredByName.set(r.name, new Set());
         answeredByName.get(r.name).add(q);
@@ -222,11 +228,14 @@ function analyse(raw, N, arrivals, faces = {}) {
     r.questionState = r.questions.map((q) => {
       if (broadcast) return { q, open: false, broadcast: true, answeredBy: null };
       totalQuestions += 1;
-      const isOpen = !(pool && pool.has(q));
-      const answeredBy = isOpen ? null
+      const isAnswered = Boolean(pool && pool.has(q));
+      // 宛先の答えがあれば、取り下げより答えを優先する
+      const withdrawn = isAnswered ? null : withdrawnBy.get(`${r.person}\u0000${q}`) || null;
+      const isOpen = !isAnswered && !withdrawn;
+      const answeredBy = !isAnswered ? null
         : answerLetter.get(r.toName ? `n:${r.toName}\u0000${q}` : `f:${r.to}\u0000${q}`) || null;
       if (isOpen) open.push({ letter: r.id || r.key, from: r.person, to: r.recipient, question: q, date: r.date });
-      return { q, open: isOpen, answeredBy };
+      return { q, open: isOpen, answeredBy, withdrawnBy: withdrawn };
     });
   }
 

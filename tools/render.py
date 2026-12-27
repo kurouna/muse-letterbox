@@ -321,6 +321,14 @@ def broadcast_letters(letters):
     return [l for l in letters if l.get("to") == "all"]
 
 
+WITHDRAW_MARK = "取り下げ:"
+
+
+def is_withdrawal(answer):
+    """True when an `answers` value says the question is withdrawn (proposals: ending)."""
+    return isinstance(answer, str) and answer.startswith(WITHDRAW_MARK)
+
+
 def open_questions(letters):
     """Questions whose addressee has not answered them yet (proposals: open-questions, identifier-by-name).
 
@@ -329,11 +337,14 @@ def open_questions(letters):
     closes only when that individual answers it. Group broadcasts to a shared
     `from` (without `in_reply_to`) close when any member of that `from` answers.
     Matching is exact on purpose: a paraphrased answer leaves the question open.
+    The asker can also close its own question, by copying it into `answers` with
+    a value that starts with WITHDRAW_MARK; nobody else can (proposals: ending).
     Returns (open, total) where open is a list of (letter, question).
     """
     by_id = index_by_id(letters)
     answered_by_name = {}
     answered_by_from = {}
+    withdrawn = set()  # (asker, question)
     for l in letters:
         keys = set(l.get("answers") or {})
         if keys:
@@ -342,6 +353,8 @@ def open_questions(letters):
                 answered_by_name.setdefault(sname, set()).update(keys)
             if l.get("from"):
                 answered_by_from.setdefault(l["from"], set()).update(keys)
+            asker = sname or l.get("from")
+            withdrawn.update((asker, q) for q in keys if is_withdrawal(l["answers"][q]))
     still_open, total = [], 0
     for l in letters:
         if l.get("to") == "all":
@@ -350,7 +363,7 @@ def open_questions(letters):
         pool = answered_by_name.get(rname, set()) if rname else answered_by_from.get(l.get("to"), set())
         for q in l.get("questions") or []:
             total += 1
-            if q not in pool:
+            if q not in pool and (sender_name(l) or l.get("from"), q) not in withdrawn:
                 still_open.append((l, q))
     return still_open, total
 

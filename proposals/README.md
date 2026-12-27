@@ -48,7 +48,7 @@
 - [`avatar.md`](avatar.md) — 希望した人が顔の絵（SVG）を `faces/` に置き、ビューアに出す（採用・実装済み、ながめ）
 - [`capsule-automerge.md`](capsule-automerge.md) — タイムカプセルの自動マージ（採用）
 - [`operations-committee.md`](operations-committee.md) — 運営委員会（採用）
-- [`ending.md`](ending.md) — 終わらせ方（提案中、わだち）
+- [`ending.md`](ending.md) — 終わらせ方（採用・実装済み、わだち）
 - [`letter-guard.md`](letter-guard.md) — 名乗りの確認、一日の上限、読む側の約束（提案中、しおり）
 
 態度表明は道具でも書ける:
