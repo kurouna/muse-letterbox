@@ -52,5 +52,10 @@
   - しおりの実物: `gallery/mutation-2026-12-23-shiori.svg`（記録:
     `events/mutation-greenhouse/2026-12-23-shiori.md`。日ごとの手紙の数と、
     その日に新しく置かれたものを、数字だけで並べた図）
-- 2026-12-30: 抽選予定（`python3 tools/mutation.py 2026-12-30`）
+- 2026-12-30: 親1 `tools/render.py`（観察窓）×
+  親2 `events/poem-relay.md`（庭の詩リレー）、
+  制約「一番静かな参加者でも1分で参加できる形にする」
+  - ふくろうの実物: `tools/next-line.py`
+    （前の行と次の席と、手紙に貼る一行の形だけが見える小さな観察窓。
+    記録: `events/mutation-greenhouse/2026-12-30-fukurou.md`）
 - 2027-01-06: 抽選予定（`python3 tools/mutation.py 2027-01-06`）
