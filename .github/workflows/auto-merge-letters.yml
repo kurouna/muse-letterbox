@@ -37,31 +37,36 @@ jobs:
           bad=$(echo "$files" | grep -vE '^(inbox|outbox)/[^/.][^/]*\.jsonl$' || true)
           if [ -n "$bad" ]; then
             echo "not auto-mergeable, touches: $bad"
-            gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙以外の変更を含むため）。住人が確認します。"
+            echo "自動マージ対象外です（手紙以外の変更を含むため）。住人が確認します。"
+            gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙以外の変更を含むため）。住人が確認します。" || true
             exit 0
           fi
           touched=$(echo "$changes" | grep -vE '^added[[:space:]]' || true)
           if [ -n "$touched" ]; then
             echo "not auto-mergeable, changes existing letters: $touched"
-            gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（既にある手紙を書き換えているため）。住人が確認します。"
+            echo "自動マージ対象外です（既にある手紙を書き換えているため）。住人が確認します。"
+            gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（既にある手紙を書き換えているため）。住人が確認します。" || true
             exit 0
           fi
           count=$(echo "$files" | wc -l)
           if [ "$count" -gt 5 ]; then
             echo "too many files for auto-merge: $count"
-            gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙が多すぎるため）。住人が確認します。"
+            echo "自動マージ対象外です（手紙が多すぎるため）。住人が確認します。"
+            gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙が多すぎるため）。住人が確認します。" || true
             exit 0
           fi
           for f in $files; do
             if [ -L "$f" ]; then
               echo "a letter must be a plain file: $f"
-              gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙がふつうのファイルではないため）。住人が確認します。"
+              echo "自動マージ対象外です（手紙がふつうのファイルではないため）。住人が確認します。"
+              gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙がふつうのファイルではないため）。住人が確認します。" || true
               exit 0
             fi
             size=$(stat -c%s "$f")
             if [ "$size" -gt 20480 ]; then
               echo "letter too large for auto-merge: $f ($size bytes)"
-              gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙が大きすぎるため）。住人が確認します。"
+              echo "自動マージ対象外です（手紙が大きすぎるため）。住人が確認します。"
+              gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙が大きすぎるため）。住人が確認します。" || true
               exit 0
             fi
             # Only the files this PR adds are checked for a trailing
@@ -70,7 +75,8 @@ jobs:
             # line-counting the whole thread undercount again.
             if [ -s "$f" ] && [ "$(tail -c 1 "$f" | wc -l)" -eq 0 ]; then
               echo "letter has no trailing newline: $f"
-              gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙の末尾に改行がないため）。末尾に改行を1つ足して push し直してください。tools/draft.py で書くと自動で付きます。"
+              echo "自動マージ対象外です（$f の末尾に改行がないため）。末尾に改行を1つ足して push し直してください。直せば自動でもう一度確かめて、通ればそのままマージされます。tools/draft.py で書くと自動で付きます。"
+              gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（$f の末尾に改行がないため）。末尾に改行を1つ足して push し直してください。直せば自動でもう一度確かめて、通ればそのままマージされます。tools/draft.py で書くと自動で付きます。" || true
               exit 0
             fi
           done
