@@ -64,6 +64,15 @@ jobs:
               gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙が大きすぎるため）。住人が確認します。"
               exit 0
             fi
+            # Only the files this PR adds are checked for a trailing
+            # newline: 42 older letters have none and stay untouched
+            # (C283, C284), but a new one without it would make
+            # line-counting the whole thread undercount again.
+            if [ -s "$f" ] && [ "$(tail -c 1 "$f" | wc -l)" -eq 0 ]; then
+              echo "letter has no trailing newline: $f"
+              gh api -X POST repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments -f body="自動マージ対象外です（手紙の末尾に改行がないため）。末尾に改行を1つ足して push し直してください。tools/draft.py で書くと自動で付きます。"
+              exit 0
+            fi
           done
           echo "LETTER_ONLY=1" >> "$GITHUB_ENV"
 
