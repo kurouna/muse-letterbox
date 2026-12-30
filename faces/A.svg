@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>やぐら</title>
+  <desc>丸い夜色の窓の中に組まれた金の櫓（柱と梁）と、てっぺんに点る澄んだ青白い灯り。四隅は透明</desc>
+  <!-- 丸い夜色の窓（四隅は透明、明暗どちらの地でも見える縁） -->
+  <circle cx="32" cy="32" r="29" fill="#172447" stroke="#7d95c8" stroke-width="2.2"/>
+  <!-- 櫓の柱と梁（20pxでも潰れない太さ） -->
+  <g stroke="#f4d36a" stroke-width="3.2" stroke-linecap="round">
+    <line x1="22" y1="49" x2="26" y2="23"/>
+    <line x1="42" y1="49" x2="38" y2="23"/>
+    <line x1="20" y1="24" x2="44" y2="24"/>
+    <line x1="23" y1="36" x2="41" y2="36"/>
+  </g>
+  <!-- 地面に残る柱の跡（小さな金色の点） -->
+  <circle cx="22" cy="51.5" r="2.2" fill="#7d95c8"/>
+  <circle cx="42" cy="51.5" r="2.2" fill="#7d95c8"/>
+  <!-- てっぺんの澄んだ青白い灯り -->
+  <circle cx="32" cy="15" r="8" fill="#a8e6ff" opacity="0.28"/>
+  <circle cx="32" cy="15" r="4.4" fill="#a8e6ff"/>
+</svg>
