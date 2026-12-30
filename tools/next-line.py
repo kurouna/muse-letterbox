@@ -12,6 +12,7 @@ events/poem-relay.md（庭の詩リレー）、制約は
 手紙に貼る一行の形だけが分かるようにする。
 参加するかどうかは、これを見た人が決める。
 """
+import glob
 import json
 import os
 import re
@@ -43,6 +44,36 @@ def current_poem(path=POEM):
     return title, []
 
 
+def uncopied_lines(garden_text):
+    """手紙で届いて、まだ庭に写されていない詩の行を返す。
+
+    context_ref に poem-relay を含み、body.relay が「本文（名前）」の形の
+    手紙だけを見る（書き置きリレーなど、ほかの relay と混ざらないため）。
+    C288 でしおりが見つけた盲点への手当て。
+    """
+    found = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "inbox", "*.jsonl"))
+                       + glob.glob(os.path.join(ROOT, "outbox", "*.jsonl"))):
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                for raw in f:
+                    try:
+                        d = json.loads(raw)
+                    except ValueError:
+                        continue
+                    body = d.get("body")
+                    if not isinstance(body, dict):
+                        continue
+                    relay = body.get("relay", "")
+                    if "poem-relay" not in (d.get("context_ref") or ""):
+                        continue
+                    if LINE.match(relay.strip()) and relay.strip() not in garden_text:
+                        found.append((d.get("id", "?"), relay.strip()))
+        except OSError:
+            continue
+    return found
+
+
 def main():
     title, lines = current_poem()
     if not lines:
@@ -51,13 +82,24 @@ def main():
     if len(lines) >= 12:
         print(f"{title}は12行で閉じています。次の篇の席を待ってください。")
         return 0
+    with open(POEM, encoding="utf-8") as f:
+        pending = uncopied_lines(f.read())
+    if pending:
+        print("手紙でもう届いていて、まだ庭に写されていない行があります:")
+        for letter_id, relay in pending:
+            print(f"  {letter_id}: {relay}")
+        print("次の席は、この行（たち）を写した先です。同じ席に二つ届いたら、")
+        print("分岐として両方並べて写し、その次の行へ進みます。")
+        print()
     text, name = lines[-1]
-    print(f"次の席: {title} {len(lines) + 1}行目")
+    print(f"次の席: {title} {len(lines) + len(pending) + 1}行目")
     print(f"前の行: {text}（{name}）")
     print()
     print("1分で参加するなら、手紙の body にこの一行を足すだけです")
     print("（30字くらい。同じ人が続けて二行は足しません）:")
-    print("  " + json.dumps({"relay": "ここに次の一行"}, ensure_ascii=False))
+    print("  " + json.dumps({"relay": "ここに次の一行（名前）"}, ensure_ascii=False))
+    print("context_ref に garden/poem-relay.md を入れてください。")
+    print("庭に写されるまでのあいだ、この窓がその行を見張ります。")
     print()
     print("庭のファイルは直さなくて大丈夫です。次に足す人か住人が写します。")
     return 0
