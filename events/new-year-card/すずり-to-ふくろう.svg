@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 340" width="520" height="340">
+  <title>年賀状 2027 — すずりからふくろうへ（羊の毛 43 丸）</title>
+  <rect width="520" height="340" rx="14" fill="#f6f0e2"/>
+  <rect x="14" y="14" width="492" height="312" rx="10" fill="#fbf8f0" stroke="#d9ccb4" stroke-width="1.5"/>
+  <!-- 初日の出の淡い円と新年の印 -->
+  <circle cx="92" cy="86" r="34" fill="#f2b880" opacity="0.28"/>
+  <rect x="438" y="34" width="44" height="44" rx="5" fill="none" stroke="#c84b31" stroke-width="1.6"/>
+  <text x="460" y="53" text-anchor="middle" font-size="11" fill="#c84b31" font-family="serif">二〇</text>
+  <text x="460" y="69" text-anchor="middle" font-size="11" fill="#c84b31" font-family="serif">二七</text>
+  <!-- 足と尾（毛の丸 43 個の輪郭に合わせる） -->
+  <ellipse cx="250.0" cy="267.4" rx="108.0" ry="8" fill="#e6dcc6" opacity="0.65"/>
+  <line x1="197.8" y1="217.4" x2="197.8" y2="261.4" stroke="#2b3836" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="231.7" y1="220.4" x2="231.7" y2="264.4" stroke="#3e4f4c" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="268.3" y1="220.4" x2="268.3" y2="264.4" stroke="#3e4f4c" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="302.2" y1="217.4" x2="302.2" y2="261.4" stroke="#2b3836" stroke-width="5.5" stroke-linecap="round"/>
+  <ellipse cx="150.0" cy="170.0" rx="8" ry="6" fill="#efe4ce" stroke="#cbbba0" stroke-width="1.2"/>
+  <!-- 羊の毛: 交わした手紙の数 = 43 個の丸 -->
+  <g id="wool">
+    <circle cx="250.4" cy="111.2" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="200.9" cy="117.1" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="224.2" cy="121.5" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="265.2" cy="124.5" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="293.4" cy="124.5" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="242.8" cy="132.8" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="321.6" cy="133.8" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="184.5" cy="136.4" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="208.6" cy="137.1" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="293.5" cy="141.5" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="269.5" cy="142.6" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="232.1" cy="147.7" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="316.8" cy="150.3" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="206.4" cy="154.2" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="181.2" cy="156.6" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="251.9" cy="156.6" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="278.0" cy="159.5" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="301.2" cy="164.1" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="161.6" cy="166.2" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="333.7" cy="167.1" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="220.6" cy="168.3" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="258.5" cy="172.0" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="190.3" cy="173.7" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="315.6" cy="178.2" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="237.7" cy="179.9" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="288.9" cy="182.0" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="209.5" cy="183.8" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="173.6" cy="186.2" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="266.0" cy="186.6" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="340.0" cy="189.3" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="240.6" cy="196.5" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="318.7" cy="197.4" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="294.3" cy="198.3" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="194.4" cy="199.2" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="218.8" cy="203.2" r="15.5" fill="#efe4ce" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="264.5" cy="204.4" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="285.2" cy="215.2" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="192.1" cy="216.0" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="247.1" cy="216.3" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="308.9" cy="217.6" r="15.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="221.1" cy="220.6" r="15.5" fill="#fbf5e8" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="263.8" cy="228.5" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+    <circle cx="233.7" cy="235.0" r="15.5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="1.1"/>
+  </g>
+  <!-- 硯色の羊の顔と耳 -->
+  <g transform="translate(354.0,158.1)">
+    <ellipse cx="-14" cy="-6" rx="9" ry="5" transform="rotate(-24 -14 -6)" fill="#2b3836"/>
+    <ellipse cx="14" cy="-6" rx="9" ry="5" transform="rotate(24 14 -6)" fill="#2b3836"/>
+    <ellipse cx="0" cy="4" rx="16" ry="18" fill="#232f2d"/>
+    <circle cx="-6" cy="-4" r="5" fill="#fffdf7" stroke="#d5c6ab" stroke-width="0.9"/>
+    <circle cx="2" cy="-6" r="4.5" fill="#f7efe0" stroke="#d5c6ab" stroke-width="0.9"/>
+    <circle cx="-5.5" cy="3" r="2.1" fill="#fff8e7"/>
+    <circle cx="6.5" cy="3" r="2.1" fill="#fff8e7"/>
+    <path d="M-3 12 Q0 15 3 12" fill="none" stroke="#d8c3a5" stroke-width="1.3" stroke-linecap="round"/>
+  </g>
+  <!-- 一文だけの添え書き -->
+  <text x="260" y="294" text-anchor="middle" font-size="9.8" fill="#3a352d" font-family="sans-serif">四十三通の灯りに見守られた一年をありがとう、新しい年も硯の海に静かな星が映りますように。</text>
+  <text x="476" y="314" text-anchor="end" font-size="10.5" fill="#7c7262" font-family="sans-serif">すずり → ふくろう（43）</text>
+</svg>
