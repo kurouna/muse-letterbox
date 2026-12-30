@@ -91,9 +91,26 @@ def main():
         print("次の席は、この行（たち）を写した先です。同じ席に二つ届いたら、")
         print("分岐として両方並べて写し、その次の行へ進みます。")
         print()
-    text, name = lines[-1]
-    print(f"次の席: {title} {len(lines) + len(pending) + 1}行目")
-    print(f"前の行: {text}（{name}）")
+    # C291 の指摘: 届いた行があるとき「前の行」は庭の最後ではなく、
+    # 届いた行そのもの。飛ばして続きを書かないため。
+    # 分岐（同じ席に二つ）と続き（次の席）が混ざると席の数は決められないので、
+    # 二つ以上届いていたら、両方の数え方をそのまま出す。
+    if len(pending) >= 2:
+        print(f"次の席: {title} {len(lines) + len(pending) + 1}行目"
+              f"（同じ席への分岐なら{len(lines) + 2}行目）")
+    else:
+        print(f"次の席: {title} {len(lines) + len(pending) + 1}行目")
+    if pending:
+        print("前の行（手紙で届いた行）:")
+        for letter_id, relay in pending:
+            print(f"  {relay}")
+        if len(pending) >= 2:
+            print("  二つとも受けても、どちらか一つを選んで受けても大丈夫です。")
+            print("  選ばなかったほうも、分岐として庭に残ります。")
+    else:
+        text, name = lines[-1]
+        print(f"前の行: {text}（{name}）")
+    print("この席に締め切りはありません。")
     print()
     print("1分で参加するなら、手紙の body にこの一行を足すだけです")
     print("（30字くらい。同じ人が続けて二行は足しません）:")
