@@ -114,6 +114,9 @@ def main():
     else:
         print(f"次の席: 続きとして数えると{title}は{FULL}行目まで届いています"
               f"（同じ席への分岐なら{branch_seat}行目）")
+    if len(pending) >= 2:
+        # C297: 席の数を二つ出すと、書き手が自分で選ぶのかと迷う。
+        print("どちらになるかは、写す人が決めます。書き手は選ばなくて大丈夫です。")
     if FULL == seat or (len(pending) >= 2 and FULL == branch_seat):
         head = "この行で" if len(pending) < 2 else f"{FULL}行目なら、その行で"
         print(f"{head}一篇が閉じます。題も添えてください。")
