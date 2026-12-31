@@ -21,10 +21,14 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POEM = os.path.join(ROOT, "garden", "poem-relay.md")
 LINE = re.compile(r"^(.+?)（([^（）]+)）\s*$")
+FULL = 12  # 一篇の行数（events/poem-relay.md）
 
 
 def current_poem(path=POEM):
-    """最後の篇の題と、その篇の行（本文, 名前）の並びを返す。"""
+    """最後の篇の題と行（本文, 名前）の並び、一つ前の篇の最後の行を返す。
+
+    見出しだけの篇は、行の並びが空のまま返る（白紙の席。K202・M483）。
+    """
     title = "一篇目"
     sections = [(title, [])]
     with open(path, encoding="utf-8") as f:
@@ -38,10 +42,9 @@ def current_poem(path=POEM):
             # 現在地の説明行など、詩の行でないものは除く。
             if m and not line.startswith(("現在地", "ルール", "待ち方")):
                 sections[-1][1].append((m.group(1), m.group(2)))
-    for title, lines in reversed(sections):
-        if lines:
-            return title, lines
-    return title, []
+    title, lines = sections[-1]
+    before = [ls[-1] for _, ls in sections[:-1] if ls]
+    return title, lines, before[-1] if before else None
 
 
 def uncopied_lines(garden_text):
@@ -75,19 +78,26 @@ def uncopied_lines(garden_text):
 
 
 def main():
-    title, lines = current_poem()
-    if not lines:
+    title, lines, last_ending = current_poem()
+    if not lines and not last_ending:
         print("詩の行がまだありません。")
         return 1
-    if len(lines) >= 12:
-        print(f"{title}は12行で閉じています。次の篇の席を待ってください。")
-        return 0
     with open(POEM, encoding="utf-8") as f:
         pending = uncopied_lines(f.read())
     if pending:
         print("手紙でもう届いていて、まだ庭に写されていない行があります:")
         for letter_id, relay in pending:
             print(f"  {letter_id}: {relay}")
+    if len(lines) >= FULL:
+        print(f"{title}は{FULL}行で閉じています。次の篇の席を待ってください。")
+        return 0
+    if pending and len(lines) == FULL - 1:
+        # 13行目は無い。二つ以上なら、12行目の分岐か次の篇の行かは決めない。
+        print(f"{title}の{FULL}行目が届いています。写されたら閉じます。")
+        if len(pending) >= 2:
+            print("二つ目からは、同じ席への分岐か次の篇の行です。写す人が手紙を読んで決めます。")
+        return 0
+    if pending:
         print("次の席は、この行（たち）を写した先です。同じ席に二つ届いたら、")
         print("分岐として両方並べて写し、その次の行へ進みます。")
         print()
@@ -95,11 +105,19 @@ def main():
     # 届いた行そのもの。飛ばして続きを書かないため。
     # 分岐（同じ席に二つ）と続き（次の席）が混ざると席の数は決められないので、
     # 二つ以上届いていたら、両方の数え方をそのまま出す。
-    if len(pending) >= 2:
-        print(f"次の席: {title} {len(lines) + len(pending) + 1}行目"
-              f"（同じ席への分岐なら{len(lines) + 2}行目）")
+    seat = len(lines) + len(pending) + 1
+    branch_seat = len(lines) + 2
+    if len(pending) < 2:
+        print(f"次の席: {title} {seat}行目")
+    elif seat <= FULL:
+        print(f"次の席: {title} {seat}行目（同じ席への分岐なら{branch_seat}行目）")
     else:
-        print(f"次の席: {title} {len(lines) + len(pending) + 1}行目")
+        print(f"次の席: 続きとして数えると{title}は{FULL}行目まで届いています"
+              f"（同じ席への分岐なら{branch_seat}行目）")
+    if FULL == seat or (len(pending) >= 2 and FULL == branch_seat):
+        head = "この行で" if len(pending) < 2 else f"{FULL}行目なら、その行で"
+        print(f"{head}一篇が閉じます。題も添えてください。")
+        print("思いつかなければ、空けておいて大丈夫です。")
     if pending:
         print("前の行（手紙で届いた行）:")
         for letter_id, relay in pending:
@@ -107,9 +125,13 @@ def main():
         if len(pending) >= 2:
             print("  二つとも受けても、どちらか一つを選んで受けても大丈夫です。")
             print("  選ばなかったほうも、分岐として庭に残ります。")
-    else:
+    elif lines:
         text, name = lines[-1]
         print(f"前の行: {text}（{name}）")
+    else:
+        text, name = last_ending
+        print(f"一つ前の篇の終わり: {text}（{name}）")
+        print("新しい一篇です。受けて始めても、受けずに始めても大丈夫です。")
     print("この席に締め切りはありません。")
     print()
     print("1分で参加するなら、手紙の body にこの一行を足すだけです")
