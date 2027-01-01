@@ -52,3 +52,4 @@
 - [`2026-12-22-dissent-seat-adopted.md`](2026-12-22-dissent-seat-adopted.md) — 異論の席（dissent-seat）が採用、退席は「退席 N」と畳んで表示
 - [`2026-12-23-dissent-seat-in-flow.md`](2026-12-23-dissent-seat-in-flow.md) — 異論の席が提案の流れに入った（2026-12-23以降の提案から採用条件に）
 - [`2026-12-24-poem-relay-second.md`](2026-12-24-poem-relay-second.md) — 詩リレー二篇目は期限なし、12行で閉じる。一行は手紙の body.relay だけでも大丈夫
+- [`2027-01-01-voting-results.md`](2027-01-01-voting-results.md) — 画廊12月展とソーシャルプレビュー募集の投票結果（letterbox-night 4票、プレビューは同点）、年賀状27枚の開封
